@@ -14,6 +14,7 @@ import {
 import BookAlumniPage, { BookAlumniSpread } from '../components/book/BookAlumniPage'
 import BookBackCover from '../components/book/BookBackCover'
 import BookCover from '../components/book/BookCover'
+import { KawungTopStrip } from '../components/book/BookOrnaments'
 import BookPrintView from '../components/book/BookPrintView'
 import { BookPrefacePage, BookTocPage } from '../components/book/BookTocPage'
 import LightboxModal from '../components/LightboxModal'
@@ -21,8 +22,7 @@ import { DIVISI_OPTIONS } from '../lib/supabase'
 import { EDITORIAL_EASE } from '../utils/motion'
 
 const CURRENT_YEAR = String(new Date().getFullYear())
-
-const BOOK_OPEN_EASE = [0.16, 1, 0.3, 1]
+const BOOK_OPEN_EASE = [0.22, 1, 0.36, 1]
 
 export default function BukuRiwayatPage({
   riwayatList,
@@ -40,6 +40,7 @@ export default function BukuRiwayatPage({
   const [selectedTahun, setSelectedTahun] = useState('Semua')
   const [currentIndex, setCurrentIndex] = useState(0)
   const [direction, setDirection] = useState(1)
+  const [flipSeq, setFlipSeq] = useState(0)
   const [lightboxAlumni, setLightboxAlumni] = useState(null)
 
   useEffect(() => {
@@ -115,11 +116,20 @@ export default function BukuRiwayatPage({
 
   const safeIndex = Math.min(currentIndex, Math.max(0, views.length - 1))
   const activeView = views[safeIndex]
+  const isBookOpen = safeIndex > 0
+
+  // Konten dalam yang tetap tampil di bawah sampul saat sampul 3D membuka/menutup
+  const innerView = isBookOpen ? activeView : views[1]
 
   const goToIndex = useCallback(
     (nextIdx) => {
       const bounded = Math.max(0, Math.min(views.length - 1, nextIdx))
-      setDirection(bounded >= safeIndex ? 1 : -1)
+      if (bounded === safeIndex) return
+      const nextDir = bounded > safeIndex ? 1 : -1
+      setDirection(nextDir)
+      if (safeIndex > 0 && bounded > 0) {
+        setFlipSeq((prev) => prev + 1)
+      }
       setCurrentIndex(bounded)
     },
     [safeIndex, views.length],
@@ -173,7 +183,7 @@ export default function BukuRiwayatPage({
     }
   }
 
-  const pageTurnVariants = useMemo(() => {
+  const mobilePageVariants = useMemo(() => {
     if (prefersReducedMotion) {
       return {
         enter: { opacity: 0 },
@@ -182,65 +192,8 @@ export default function BukuRiwayatPage({
       }
     }
 
-    if (isDesktop) {
-      return {
-        enter: ({ dir, isCover }) =>
-          isCover
-            ? {
-                opacity: 0,
-                rotateY: -36,
-                scale: 0.96,
-                transformOrigin: 'left center',
-              }
-            : {
-                opacity: 0,
-                rotateY: dir > 0 ? 16 : -16,
-                x: dir > 0 ? 44 : -44,
-                scale: 0.982,
-                transformOrigin: dir > 0 ? '20% 50%' : '80% 50%',
-              },
-        center: {
-          opacity: 1,
-          rotateY: 0,
-          x: 0,
-          scale: 1,
-          transformOrigin: '50% 50%',
-          transition: {
-            duration: 0.62,
-            ease: BOOK_OPEN_EASE,
-            opacity: { duration: 0.42, ease: 'easeOut' },
-          },
-        },
-        exit: ({ dir, isCover }) =>
-          isCover
-            ? {
-                opacity: 0,
-                rotateY: -44,
-                scale: 0.97,
-                transformOrigin: 'left center',
-                transition: {
-                  duration: 0.54,
-                  ease: BOOK_OPEN_EASE,
-                  opacity: { duration: 0.36, ease: 'easeInOut' },
-                },
-              }
-            : {
-                opacity: 0,
-                rotateY: dir > 0 ? -16 : 16,
-                x: dir > 0 ? -44 : 44,
-                scale: 0.982,
-                transformOrigin: dir > 0 ? '80% 50%' : '20% 50%',
-                transition: {
-                  duration: 0.46,
-                  ease: EDITORIAL_EASE,
-                  opacity: { duration: 0.32, ease: 'easeInOut' },
-                },
-              },
-      }
-    }
-
     return {
-      enter: ({ dir }) => ({
+      enter: (dir) => ({
         opacity: 0,
         x: dir > 0 ? 52 : -52,
         scale: 0.985,
@@ -257,7 +210,7 @@ export default function BukuRiwayatPage({
           opacity: { duration: 0.28, ease: 'easeOut' },
         },
       },
-      exit: ({ dir }) => ({
+      exit: (dir) => ({
         opacity: 0,
         x: dir > 0 ? -52 : 52,
         scale: 0.985,
@@ -267,10 +220,78 @@ export default function BukuRiwayatPage({
         },
       }),
     }
-  }, [isDesktop, prefersReducedMotion])
+  }, [prefersReducedMotion])
 
-  const handlePrintPdf = () => {
-    window.print()
+  const renderDesktopInnerSpread = (view) => {
+    if (view.type === 'toc') {
+      return (
+        <div className="relative grid min-h-[600px] grid-cols-2 overflow-hidden rounded-2xl border border-mint-light/90 bg-[#FDFCF7]">
+          <div className="border-r border-mint-light/70">
+            <BookPrefacePage
+              totalAlumni={filteredItems.length}
+              totalInstansi={totalInstansi}
+              yearRangeLabel={yearRangeLabel}
+            />
+          </div>
+          <BookTocPage
+            items={filteredItems}
+            onJumpToAlumni={handleJumpToAlumni}
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 left-1/2 w-10 -translate-x-1/2 bg-linear-to-r from-black/8 via-transparent to-black/8"
+          />
+        </div>
+      )
+    }
+
+    if (view.type === 'alumni') {
+      return (
+        <BookAlumniSpread
+          alumni={view.alumni}
+          alumniNumber={view.num}
+          totalAlumni={filteredItems.length}
+          onOpenLightbox={setLightboxAlumni}
+        />
+      )
+    }
+
+    // Sampul Belakang dalam format spread 2 halaman
+    return (
+      <div className="relative grid min-h-[600px] grid-cols-2 overflow-hidden rounded-2xl border border-mint-light/90 bg-[#FDFCF7]">
+        <div className="flex flex-col justify-between border-r border-mint-light/70 bg-[#FDFCF7]">
+          <KawungTopStrip id="kawung-closing-left" />
+          <div className="my-auto px-10 text-center">
+            <p className="text-xs font-bold tracking-[0.2em] text-mint-dark uppercase">
+              Akhir Arsip
+            </p>
+            <h2 className="mt-2 font-display text-2xl font-extrabold text-mint-deep">
+              Yogyakarta Heritage
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-slate-600">
+              Seluruh halaman pada edisi ini telah selesai dibaca. Kamu dapat
+              kembali ke Daftar Isi atau menutup buku ke Sampul Depan.
+            </p>
+            <button
+              type="button"
+              onClick={() => goToIndex(1)}
+              className="mt-6 inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-mint-light bg-white px-4 py-2 text-xs font-semibold text-mint-deep transition-colors hover:bg-mint-soft"
+            >
+              <List className="h-4 w-4" aria-hidden="true" />
+              <span>Kembali ke Daftar Isi</span>
+            </button>
+          </div>
+          <div className="border-t border-mint-light/50 px-8 py-3 text-right text-xs text-slate-500">
+            BKD DIY &middot; {yearRangeLabel}
+          </div>
+        </div>
+        <BookBackCover onBackToCover={() => goToIndex(0)} />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 left-1/2 w-10 -translate-x-1/2 bg-linear-to-r from-black/10 via-transparent to-black/10"
+        />
+      </div>
+    )
   }
 
   return (
@@ -346,7 +367,7 @@ export default function BukuRiwayatPage({
             <button
               type="button"
               disabled={loading || filteredItems.length === 0}
-              onClick={handlePrintPdf}
+              onClick={() => window.print()}
               className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-mint-dark px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-mint-deep disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-mint-dark sm:text-sm"
             >
               <Printer className="h-4 w-4" aria-hidden="true" />
@@ -355,7 +376,7 @@ export default function BukuRiwayatPage({
           </div>
         </div>
 
-        {/* Konten Buku */}
+        {/* Panggung Buku 3D */}
         <div className="mt-6">
           {loading ? (
             <div className="flex min-h-[480px] flex-col items-center justify-center rounded-2xl border border-mint-light/70 bg-white p-10 text-center">
@@ -387,101 +408,219 @@ export default function BukuRiwayatPage({
               </button>
             </div>
           ) : (
-            <div
-              className="relative overflow-hidden py-1"
-              style={{ perspective: '2200px' }}
-            >
-              <AnimatePresence
-                initial={false}
-                mode="popLayout"
-                custom={{ dir: direction, isCover: activeView.type === 'cover' }}
-              >
-                <motion.div
-                  key={`${isDesktop ? 'd' : 'm'}-${activeView.id}`}
-                  custom={{ dir: direction, isCover: activeView.type === 'cover' }}
-                  variants={pageTurnVariants}
-                  initial="enter"
-                  animate="center"
-                  exit="exit"
-                  drag={!isDesktop ? 'x' : false}
-                  dragConstraints={{ left: 0, right: 0 }}
-                  dragElastic={0.22}
-                  onDragEnd={handleDragEnd}
-                  style={{ transformStyle: 'preserve-3d' }}
-                  className="relative mx-auto w-full will-change-transform"
+            <div>
+              {isDesktop ? (
+                /* DESKTOP: True Elegant 3D Hinged Book Opening Stage */
+                <div
+                  className="relative mx-auto py-3"
+                  style={{ perspective: '2600px' }}
                 >
-                  {/* Kilau bayangan lipatan kertas halus saat halaman berganti */}
-                  {!prefersReducedMotion && activeView.type !== 'cover' && (
+                  <motion.div
+                    initial={false}
+                    animate={{
+                      x: isBookOpen ? '0%' : '-25%',
+                    }}
+                    transition={
+                      prefersReducedMotion
+                        ? { duration: 0.2 }
+                        : { duration: 0.95, ease: BOOK_OPEN_EASE }
+                    }
+                    style={{ transformStyle: 'preserve-3d' }}
+                    className="relative mx-auto min-h-[600px] w-full"
+                  >
+                    {/* Ketebalan tumpukan kertas di sisi kiri & kanan saat buku terbuka */}
                     <motion.div
                       aria-hidden="true"
-                      initial={{ opacity: 0.22 }}
-                      animate={{ opacity: 0 }}
-                      transition={{ duration: 0.55, ease: BOOK_OPEN_EASE }}
-                      className="pointer-events-none absolute inset-0 z-20 rounded-2xl bg-linear-to-r from-black/10 via-white/15 to-black/10"
+                      initial={false}
+                      animate={{ opacity: isBookOpen ? 1 : 0 }}
+                      transition={{ duration: 0.5 }}
+                      className="pointer-events-none absolute -inset-x-1.5 inset-y-2 rounded-2xl border border-mint-light/70 bg-[#EFECE1] shadow-md"
                     />
-                  )}
-                  {activeView.type === 'cover' && (
-                    <BookCover onOpenBook={() => goToIndex(1)} />
-                  )}
 
-                  {activeView.type === 'toc' &&
-                    (isDesktop ? (
-                      <div className="relative grid min-h-[600px] grid-cols-2 overflow-hidden rounded-2xl border border-mint-light/90 bg-[#FDFCF7] shadow-lg">
-                        <div className="border-r border-mint-light/70">
-                          <BookPrefacePage
-                            totalAlumni={filteredItems.length}
-                            totalInstansi={totalInstansi}
-                            yearRangeLabel={yearRangeLabel}
+                    {/* Lapisan Halaman Dalam Buku (tersembunyi rapi di bawah sampul saat tertutup) */}
+                    <motion.div
+                      initial={false}
+                      animate={{
+                        opacity: isBookOpen ? 1 : 0,
+                      }}
+                      transition={{
+                        duration: prefersReducedMotion ? 0.15 : 0.45,
+                        delay: isBookOpen && !prefersReducedMotion ? 0.18 : 0,
+                      }}
+                      className={`relative z-10 ${
+                        isBookOpen ? 'pointer-events-auto' : 'pointer-events-none'
+                      }`}
+                    >
+                      <AnimatePresence initial={false} mode="popLayout">
+                        <motion.div
+                          key={innerView.id}
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          exit={{ opacity: 0 }}
+                          transition={{
+                            duration: prefersReducedMotion ? 0.15 : 0.36,
+                            ease: EDITORIAL_EASE,
+                          }}
+                        >
+                          {renderDesktopInnerSpread(innerView)}
+                        </motion.div>
+                      </AnimatePresence>
+
+                      {/* Lembar Kertas 3D yang membalik di poros tengah saat pindah halaman */}
+                      {!prefersReducedMotion && flipSeq > 0 && isBookOpen && (
+                        <motion.div
+                          key={`leaf-${flipSeq}`}
+                          aria-hidden="true"
+                          initial={{
+                            rotateY: direction > 0 ? 0 : -180,
+                            opacity: 0.96,
+                          }}
+                          animate={{
+                            rotateY: direction > 0 ? -180 : 0,
+                            opacity: [0.96, 0.92, 0],
+                          }}
+                          transition={{
+                            duration: 0.72,
+                            ease: BOOK_OPEN_EASE,
+                            opacity: {
+                              times: [0, 0.78, 1],
+                              duration: 0.72,
+                            },
+                          }}
+                          style={{
+                            transformOrigin: 'left center',
+                            transformStyle: 'preserve-3d',
+                          }}
+                          className="pointer-events-none absolute inset-y-0 left-1/2 z-20 w-1/2 rounded-r-2xl border border-mint-light/80 bg-linear-to-r from-[#EDE9DC] via-[#FDFCF7] to-[#F7F4E8] shadow-2xl"
+                        >
+                          <div className="h-full w-full bg-linear-to-l from-black/6 via-transparent to-black/10" />
+                        </motion.div>
+                      )}
+                    </motion.div>
+
+                    {/* SAMPUL DEPAN 3D (Hardcover berengsel di tengah, membuka 0° → -180°) */}
+                    <motion.div
+                      initial={false}
+                      animate={{
+                        rotateY: isBookOpen ? -180 : 0,
+                        opacity: isBookOpen ? 0 : 1,
+                      }}
+                      transition={
+                        prefersReducedMotion
+                          ? { duration: 0.25 }
+                          : {
+                              rotateY: { duration: 0.95, ease: BOOK_OPEN_EASE },
+                              opacity: {
+                                duration: 0.28,
+                                delay: isBookOpen ? 0.62 : 0,
+                                ease: 'easeOut',
+                              },
+                            }
+                      }
+                      style={{
+                        transformOrigin: 'left center',
+                        transformStyle: 'preserve-3d',
+                      }}
+                      className={`absolute inset-y-0 left-1/2 z-30 w-1/2 ${
+                        isBookOpen ? 'pointer-events-none' : 'pointer-events-auto'
+                      }`}
+                    >
+                      {/* Sisi Depan Sampul */}
+                      <div
+                        style={{ backfaceVisibility: 'hidden' }}
+                        className="h-full w-full"
+                      >
+                        <BookCover
+                          onOpenBook={() => goToIndex(1)}
+                          className="h-full w-full rounded-l-md rounded-r-2xl"
+                        />
+                      </div>
+
+                      {/* Sisi Dalam Sampul (terlihat saat sampul berayun melewati 90°) */}
+                      <div
+                        aria-hidden="true"
+                        style={{
+                          backfaceVisibility: 'hidden',
+                          transform: 'rotateY(180deg)',
+                        }}
+                        className="absolute inset-0 flex flex-col justify-between overflow-hidden rounded-l-2xl rounded-r-md border border-mint-light/80 bg-[#F4F2E8] shadow-inner"
+                      >
+                        <KawungTopStrip id="kawung-inside-cover" />
+                        <div className="my-auto text-center opacity-35">
+                          <img
+                            src="/logo-bkd.png"
+                            alt=""
+                            className="mx-auto h-14 w-14 object-contain"
+                          />
+                          <p className="mt-2 font-display text-xs font-bold tracking-[0.2em] text-mint-deep uppercase">
+                            Arsip Resmi BKD DIY
+                          </p>
+                        </div>
+                        <div className="h-4" />
+                      </div>
+                    </motion.div>
+                  </motion.div>
+                </div>
+              ) : (
+                /* MOBILE: Single-page smooth swipe & hinged cover */
+                <div
+                  className="relative overflow-hidden py-1"
+                  style={{ perspective: '1600px' }}
+                >
+                  <AnimatePresence
+                    initial={false}
+                    mode="popLayout"
+                    custom={direction}
+                  >
+                    <motion.div
+                      key={`m-${activeView.id}`}
+                      custom={direction}
+                      variants={mobilePageVariants}
+                      initial="enter"
+                      animate="center"
+                      exit="exit"
+                      drag="x"
+                      dragConstraints={{ left: 0, right: 0 }}
+                      dragElastic={0.22}
+                      onDragEnd={handleDragEnd}
+                      className="mx-auto w-full"
+                    >
+                      {activeView.type === 'cover' && (
+                        <BookCover onOpenBook={() => goToIndex(1)} />
+                      )}
+
+                      {activeView.type === 'toc' && (
+                        <div className="overflow-hidden rounded-2xl border border-mint-light/90 bg-[#FDFCF7] shadow-md">
+                          <BookTocPage
+                            items={filteredItems}
+                            onJumpToAlumni={handleJumpToAlumni}
                           />
                         </div>
-                        <BookTocPage
-                          items={filteredItems}
-                          onJumpToAlumni={handleJumpToAlumni}
-                        />
-                        {/* Bayangan tulang buku di tengah */}
-                        <div
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-y-0 left-1/2 w-8 -translate-x-1/2 bg-linear-to-r from-black/8 via-transparent to-black/8"
-                        />
-                      </div>
-                    ) : (
-                      <div className="overflow-hidden rounded-2xl border border-mint-light/90 bg-[#FDFCF7] shadow-md">
-                        <BookTocPage
-                          items={filteredItems}
-                          onJumpToAlumni={handleJumpToAlumni}
-                        />
-                      </div>
-                    ))}
+                      )}
 
-                  {activeView.type === 'alumni' &&
-                    (isDesktop ? (
-                      <BookAlumniSpread
-                        alumni={activeView.alumni}
-                        alumniNumber={activeView.num}
-                        totalAlumni={filteredItems.length}
-                        onOpenLightbox={setLightboxAlumni}
-                      />
-                    ) : (
-                      <div className="overflow-hidden rounded-2xl border border-mint-light/90 bg-[#FDFCF7] shadow-md">
-                        <BookAlumniPage
-                          alumni={activeView.alumni}
-                          pageNumber={activeView.num}
-                          totalAlumniPages={filteredItems.length}
-                          onOpenLightbox={setLightboxAlumni}
-                        />
-                      </div>
-                    ))}
+                      {activeView.type === 'alumni' && (
+                        <div className="overflow-hidden rounded-2xl border border-mint-light/90 bg-[#FDFCF7] shadow-md">
+                          <BookAlumniPage
+                            alumni={activeView.alumni}
+                            pageNumber={activeView.num}
+                            totalAlumniPages={filteredItems.length}
+                            onOpenLightbox={setLightboxAlumni}
+                          />
+                        </div>
+                      )}
 
-                  {activeView.type === 'back' && (
-                    <div className="mx-auto max-w-lg overflow-hidden rounded-2xl shadow-xl">
-                      <BookBackCover onBackToCover={() => goToIndex(0)} />
-                    </div>
-                  )}
-                </motion.div>
-              </AnimatePresence>
+                      {activeView.type === 'back' && (
+                        <div className="mx-auto max-w-lg overflow-hidden rounded-2xl shadow-xl">
+                          <BookBackCover onBackToCover={() => goToIndex(0)} />
+                        </div>
+                      )}
+                    </motion.div>
+                  </AnimatePresence>
+                </div>
+              )}
 
               {/* Kontrol Navigasi Halaman Bawah */}
-              <div className="mt-5 flex flex-col items-center justify-between gap-3 rounded-2xl border border-mint-light/70 bg-white px-4 py-3 sm:flex-row">
+              <div className="mt-6 flex flex-col items-center justify-between gap-3 rounded-2xl border border-mint-light/70 bg-white px-4 py-3 sm:flex-row">
                 <button
                   type="button"
                   disabled={safeIndex === 0}
@@ -489,7 +628,7 @@ export default function BukuRiwayatPage({
                   className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-mint-light bg-white px-4 py-2 text-sm font-semibold text-mint-deep transition-colors hover:bg-mint-soft disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto"
                 >
                   <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                  <span>Sebelumnya</span>
+                  <span>{safeIndex === 1 ? 'Tutup Buku' : 'Sebelumnya'}</span>
                 </button>
 
                 <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-semibold text-slate-600 sm:text-sm">
@@ -500,7 +639,7 @@ export default function BukuRiwayatPage({
                     id="book-jump-page"
                     value={safeIndex}
                     onChange={(e) => goToIndex(Number(e.target.value))}
-                    className="min-h-10 max-w-56 cursor-pointer truncate rounded-lg border border-mint-light/80 bg-surface px-3 py-1.5 text-xs font-semibold text-mint-deep focus:border-mint-dark focus:outline-none sm:text-sm"
+                    className="min-h-10 max-w-60 cursor-pointer truncate rounded-lg border border-mint-light/80 bg-surface px-3 py-1.5 text-xs font-semibold text-mint-deep focus:border-mint-dark focus:outline-none sm:text-sm"
                   >
                     {views.map((view, idx) => (
                       <option key={view.id} value={idx}>
@@ -519,7 +658,7 @@ export default function BukuRiwayatPage({
                   onClick={handleNext}
                   className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-sun px-4 py-2 text-sm font-bold text-mint-deep transition-colors hover:bg-sun-hover disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto"
                 >
-                  <span>Berikutnya</span>
+                  <span>{safeIndex === 0 ? 'Buka Buku' : 'Berikutnya'}</span>
                   <ChevronRight className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>

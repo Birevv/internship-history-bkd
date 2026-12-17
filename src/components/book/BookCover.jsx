@@ -1,9 +1,13 @@
 import { BookOpen } from 'lucide-react'
 import { CoverHeritageWatermark, KeratonCorners } from './BookOrnaments'
 
-export default function BookCover({ onOpenBook }) {
+export default function BookCover({ onOpenBook, className = '' }) {
   return (
-    <div className="relative mx-auto flex min-h-[540px] w-full max-w-lg flex-col justify-between overflow-hidden rounded-2xl border border-sun/40 bg-linear-to-br from-mint-deep via-[#18511C] to-[#0F3813] p-7 text-center text-white shadow-xl sm:min-h-[600px] sm:p-10">
+    <div
+      className={`relative flex min-h-[540px] w-full flex-col justify-between overflow-hidden border border-sun/40 bg-linear-to-br from-mint-deep via-[#18511C] to-[#0F3813] p-7 text-center text-white shadow-xl sm:min-h-[600px] sm:p-10 ${
+        className || 'mx-auto max-w-lg rounded-2xl'
+      }`}
+    >
       {/* Efek tulang buku di tepi kiri */}
       <div
         aria-hidden="true"
