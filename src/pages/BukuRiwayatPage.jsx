@@ -448,11 +448,7 @@ export default function BukuRiwayatPage({
                     />
                   )}
                   {activeView.type === 'cover' && (
-                    <BookCover
-                      totalAlumni={filteredItems.length}
-                      yearRangeLabel={yearRangeLabel}
-                      onOpenBook={() => goToIndex(1)}
-                    />
+                    <BookCover onOpenBook={() => goToIndex(1)} />
                   )}
 
                   {activeView.type === 'toc' &&

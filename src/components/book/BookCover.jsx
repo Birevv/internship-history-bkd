@@ -1,7 +1,7 @@
 import { BookOpen } from 'lucide-react'
 import { CoverHeritageWatermark, KeratonCorners } from './BookOrnaments'
 
-export default function BookCover({ totalAlumni, yearRangeLabel, onOpenBook }) {
+export default function BookCover({ onOpenBook }) {
   return (
     <div className="relative mx-auto flex min-h-[540px] w-full max-w-lg flex-col justify-between overflow-hidden rounded-2xl border border-sun/40 bg-linear-to-br from-mint-deep via-[#18511C] to-[#0F3813] p-7 text-center text-white shadow-xl sm:min-h-[600px] sm:p-10">
       {/* Efek tulang buku di tepi kiri */}
@@ -58,14 +58,6 @@ export default function BookCover({ totalAlumni, yearRangeLabel, onOpenBook }) {
             Daerah Istimewa Yogyakarta
           </span>
         </p>
-
-        <div className="mt-6 inline-flex items-center gap-3 rounded-full border border-sun/30 bg-black/20 px-4 py-1.5 text-xs font-semibold text-mint-soft">
-          <span>Edisi {yearRangeLabel}</span>
-          <span aria-hidden="true" className="text-sun">
-            &bull;
-          </span>
-          <span>{totalAlumni} Alumni Tercatat</span>
-        </div>
       </div>
 
       <div className="relative z-10 pb-1">
