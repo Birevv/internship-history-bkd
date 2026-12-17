@@ -1,10 +1,9 @@
 import { Calendar, RotateCcw } from 'lucide-react'
 import { DIVISI_OPTIONS, JENJANG_OPTIONS } from '../lib/supabase'
 
-const DIVISI_FILTERS = ['Semua', ...DIVISI_OPTIONS]
-const JENJANG_FILTERS = ['Semua', ...JENJANG_OPTIONS]
-
 export default function FilterBar({
+  divisiOptions = DIVISI_OPTIONS,
+  jenjangOptions = JENJANG_OPTIONS,
   selectedDivisi,
   onSelectDivisi,
   selectedJenjang,
@@ -17,6 +16,8 @@ export default function FilterBar({
   hasActiveFilters,
   onResetFilters,
 }) {
+  const divisiFilters = ['Semua', ...divisiOptions]
+  const jenjangFilters = ['Semua', ...jenjangOptions]
   return (
     <div className="rounded-2xl border border-mint-light/70 bg-white p-4 sm:p-5">
       {/* Baris 1: Filter Divisi */}
@@ -27,7 +28,7 @@ export default function FilterBar({
           aria-label="Filter berdasarkan divisi"
           className="no-scrollbar -mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1"
         >
-          {DIVISI_FILTERS.map((divisi) => {
+          {divisiFilters.map((divisi) => {
             const active = selectedDivisi === divisi
             return (
               <button
@@ -56,7 +57,7 @@ export default function FilterBar({
             aria-label="Filter berdasarkan jenjang pendidikan"
             className="no-scrollbar flex items-center gap-2 overflow-x-auto"
           >
-            {JENJANG_FILTERS.map((jenjang) => {
+            {jenjangFilters.map((jenjang) => {
               const active = selectedJenjang === jenjang
               return (
                 <button

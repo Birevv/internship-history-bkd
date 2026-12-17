@@ -1,14 +1,24 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import Footer from './components/Footer'
 import Navbar from './components/Navbar'
 import Toast from './components/Toast'
 import {
+  createDivisi,
+  createJenjang,
+  deleteDivisi,
+  deleteJenjang,
+  DIVISI_OPTIONS,
+  fetchDivisiList,
+  fetchJenjangList,
   fetchRiwayatPkl,
   getAdminUser,
   isSupabaseConfigured,
+  JENJANG_OPTIONS,
   signOutAdmin,
   subscribeAuthChanges,
+  updateDivisi,
+  updateJenjang,
 } from './lib/supabase'
 import AdminDashboardPage from './pages/AdminDashboardPage'
 import AdminLoginPage from './pages/AdminLoginPage'
@@ -21,6 +31,12 @@ const MISSING_ENV_MESSAGE =
 
 function App() {
   const [riwayatList, setRiwayatList] = useState([])
+  const [divisiList, setDivisiList] = useState(() =>
+    DIVISI_OPTIONS.map((nama) => ({ id: `default-${nama}`, nama, isFallback: true })),
+  )
+  const [jenjangList, setJenjangList] = useState(() =>
+    JENJANG_OPTIONS.map((nama) => ({ id: `default-${nama}`, nama, isFallback: true })),
+  )
   const [loading, setLoading] = useState(isSupabaseConfigured)
   const [error, setError] = useState(
     isSupabaseConfigured ? '' : MISSING_ENV_MESSAGE,
@@ -36,12 +52,16 @@ function App() {
 
     async function fetchInitialData() {
       try {
-        const [data, currentUser] = await Promise.all([
+        const [data, divisiData, jenjangData, currentUser] = await Promise.all([
           fetchRiwayatPkl(),
+          fetchDivisiList(),
+          fetchJenjangList(),
           getAdminUser(),
         ])
         if (!cancelled) {
           setRiwayatList(data)
+          setDivisiList(divisiData)
+          setJenjangList(jenjangData)
           setAdminUser(currentUser)
         }
       } catch (err) {
@@ -85,8 +105,14 @@ function App() {
     setError('')
 
     try {
-      const data = await fetchRiwayatPkl()
+      const [data, divisiData, jenjangData] = await Promise.all([
+        fetchRiwayatPkl(),
+        fetchDivisiList(),
+        fetchJenjangList(),
+      ])
       setRiwayatList(data)
+      setDivisiList(divisiData)
+      setJenjangList(jenjangData)
     } catch (err) {
       setError(
         err instanceof Error
@@ -98,6 +124,15 @@ function App() {
     }
   }, [])
 
+  const divisiOptions = useMemo(
+    () => divisiList.map((item) => item.nama),
+    [divisiList],
+  )
+  const jenjangOptions = useMemo(
+    () => jenjangList.map((item) => item.nama),
+    [jenjangList],
+  )
+
   const handleCreated = useCallback((newRecord) => {
     setRiwayatList((prev) => [newRecord, ...prev])
     setToastMessage(`Riwayat PKL ${newRecord.nama} berhasil ditambahkan!`)
@@ -106,6 +141,52 @@ function App() {
   const handleDeleted = useCallback((deletedItem) => {
     setRiwayatList((prev) => prev.filter((item) => item.id !== deletedItem.id))
     setToastMessage(`Riwayat PKL ${deletedItem.nama} berhasil dihapus.`)
+  }, [])
+
+  const handleCreateDivisi = useCallback(async (nama) => {
+    const created = await createDivisi(nama)
+    setDivisiList((prev) => [
+      ...prev.filter((item) => !item.isFallback),
+      created,
+    ])
+    setToastMessage(`Divisi "${created.nama}" berhasil ditambahkan.`)
+  }, [])
+
+  const handleUpdateDivisi = useCallback(async (id, nama) => {
+    const updated = await updateDivisi(id, nama)
+    setDivisiList((prev) =>
+      prev.map((item) => (item.id === id ? updated : item)),
+    )
+    setToastMessage(`Divisi diperbarui menjadi "${updated.nama}".`)
+  }, [])
+
+  const handleDeleteDivisi = useCallback(async (item) => {
+    await deleteDivisi(item.id)
+    setDivisiList((prev) => prev.filter((entry) => entry.id !== item.id))
+    setToastMessage(`Divisi "${item.nama}" berhasil dihapus.`)
+  }, [])
+
+  const handleCreateJenjang = useCallback(async (nama) => {
+    const created = await createJenjang(nama)
+    setJenjangList((prev) => [
+      ...prev.filter((item) => !item.isFallback),
+      created,
+    ])
+    setToastMessage(`Kategori sekolah "${created.nama}" berhasil ditambahkan.`)
+  }, [])
+
+  const handleUpdateJenjang = useCallback(async (id, nama) => {
+    const updated = await updateJenjang(id, nama)
+    setJenjangList((prev) =>
+      prev.map((item) => (item.id === id ? updated : item)),
+    )
+    setToastMessage(`Kategori sekolah diperbarui menjadi "${updated.nama}".`)
+  }, [])
+
+  const handleDeleteJenjang = useCallback(async (item) => {
+    await deleteJenjang(item.id)
+    setJenjangList((prev) => prev.filter((entry) => entry.id !== item.id))
+    setToastMessage(`Kategori sekolah "${item.nama}" berhasil dihapus.`)
   }, [])
 
   const handleAdminLogin = useCallback((user) => {
@@ -140,6 +221,8 @@ function App() {
             element={
               <HomePage
                 riwayatList={riwayatList}
+                divisiOptions={divisiOptions}
+                jenjangOptions={jenjangOptions}
                 loading={loading}
                 error={error}
                 onRetry={loadRiwayat}
@@ -148,7 +231,13 @@ function App() {
           />
           <Route
             path="/isi-riwayat"
-            element={<CreateRiwayatPage onCreated={handleCreated} />}
+            element={
+              <CreateRiwayatPage
+                divisiOptions={divisiOptions}
+                jenjangOptions={jenjangOptions}
+                onCreated={handleCreated}
+              />
+            }
           />
           <Route
             path="/riwayat/:id"
@@ -168,10 +257,18 @@ function App() {
                 adminUser={adminUser}
                 authReady={authReady}
                 riwayatList={riwayatList}
+                divisiList={divisiList}
+                jenjangList={jenjangList}
                 loading={loading}
                 error={error}
                 onRetry={loadRiwayat}
                 onDeleted={handleDeleted}
+                onCreateDivisi={handleCreateDivisi}
+                onUpdateDivisi={handleUpdateDivisi}
+                onDeleteDivisi={handleDeleteDivisi}
+                onCreateJenjang={handleCreateJenjang}
+                onUpdateJenjang={handleUpdateJenjang}
+                onDeleteJenjang={handleDeleteJenjang}
                 onLogout={handleAdminLogout}
               />
             }

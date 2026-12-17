@@ -21,10 +21,8 @@ create table if not exists public.riwayat_pkl (
 
   constraint riwayat_pkl_nama_length check (char_length(trim(nama)) between 2 and 120),
   constraint riwayat_pkl_instansi_length check (char_length(trim(instansi)) between 2 and 150),
-  constraint riwayat_pkl_jenjang_valid check (jenjang in ('SMK/SMA', 'Mahasiswa')),
-  constraint riwayat_pkl_divisi_valid check (
-    divisi in ('IT/Pranata Komputer', 'Kepegawaian', 'Umum', 'Keuangan')
-  ),
+  constraint riwayat_pkl_jenjang_length check (char_length(trim(jenjang)) between 2 and 100),
+  constraint riwayat_pkl_divisi_length check (char_length(trim(divisi)) between 2 and 100),
   constraint riwayat_pkl_date_order check (tgl_selesai >= tgl_mulai),
   constraint riwayat_pkl_periode_not_empty check (char_length(trim(periode_label)) > 0),
   constraint riwayat_pkl_durasi_not_empty check (char_length(trim(durasi_label)) > 0),
@@ -55,8 +53,8 @@ create policy "Publik dapat menambahkan riwayat PKL"
   with check (
     char_length(trim(nama)) between 2 and 120
     and char_length(trim(instansi)) between 2 and 150
-    and jenjang in ('SMK/SMA', 'Mahasiswa')
-    and divisi in ('IT/Pranata Komputer', 'Kepegawaian', 'Umum', 'Keuangan')
+    and char_length(trim(jenjang)) between 2 and 100
+    and char_length(trim(divisi)) between 2 and 100
     and tgl_selesai >= tgl_mulai
     and char_length(trim(kesan)) between 5 and 400
     and tahun ~ '^\d{4}$'
@@ -221,3 +219,76 @@ from (
 where not exists (
   select 1 from public.riwayat_pkl limit 1
 );
+
+-- =============================================================================
+-- 5. Master Data Divisi & Jenjang/Sekolah (dikelola melalui Dashboard Admin)
+-- =============================================================================
+
+-- Lepas constraint statis lama jika tabel sudah pernah dibuat sebelumnya
+alter table public.riwayat_pkl drop constraint if exists riwayat_pkl_jenjang_valid;
+alter table public.riwayat_pkl drop constraint if exists riwayat_pkl_divisi_valid;
+
+create table if not exists public.divisi (
+  id uuid primary key default gen_random_uuid(),
+  nama text not null unique,
+  created_at timestamptz not null default now(),
+  constraint divisi_nama_length check (char_length(trim(nama)) between 2 and 100)
+);
+
+create table if not exists public.jenjang (
+  id uuid primary key default gen_random_uuid(),
+  nama text not null unique,
+  created_at timestamptz not null default now(),
+  constraint jenjang_nama_length check (char_length(trim(nama)) between 2 and 100)
+);
+
+-- RLS untuk tabel divisi
+alter table public.divisi enable row level security;
+
+drop policy if exists "Publik dapat melihat daftar divisi" on public.divisi;
+create policy "Publik dapat melihat daftar divisi"
+  on public.divisi
+  for select
+  to anon, authenticated
+  using (true);
+
+drop policy if exists "Admin dapat mengelola divisi" on public.divisi;
+create policy "Admin dapat mengelola divisi"
+  on public.divisi
+  for all
+  to authenticated
+  using (true)
+  with check (char_length(trim(nama)) between 2 and 100);
+
+-- RLS untuk tabel jenjang (kategori sekolah / pendidikan)
+alter table public.jenjang enable row level security;
+
+drop policy if exists "Publik dapat melihat daftar jenjang" on public.jenjang;
+create policy "Publik dapat melihat daftar jenjang"
+  on public.jenjang
+  for select
+  to anon, authenticated
+  using (true);
+
+drop policy if exists "Admin dapat mengelola jenjang" on public.jenjang;
+create policy "Admin dapat mengelola jenjang"
+  on public.jenjang
+  for all
+  to authenticated
+  using (true)
+  with check (char_length(trim(nama)) between 2 and 100);
+
+-- Seed awal master divisi & jenjang (aman dijalankan berulang)
+insert into public.divisi (nama)
+values
+  ('IT/Pranata Komputer'),
+  ('Kepegawaian'),
+  ('Umum'),
+  ('Keuangan')
+on conflict (nama) do nothing;
+
+insert into public.jenjang (nama)
+values
+  ('SMK/SMA'),
+  ('Mahasiswa')
+on conflict (nama) do nothing;

@@ -4,7 +4,14 @@ import FilterBar from '../components/FilterBar'
 import GalleryGrid from '../components/GalleryGrid'
 import HeroSection from '../components/HeroSection'
 
-export default function HomePage({ riwayatList, loading, error, onRetry }) {
+export default function HomePage({
+  riwayatList,
+  divisiOptions,
+  jenjangOptions,
+  loading,
+  error,
+  onRetry,
+}) {
   const location = useLocation()
 
   const [searchQuery, setSearchQuery] = useState('')
@@ -119,6 +126,8 @@ export default function HomePage({ riwayatList, loading, error, onRetry }) {
         </div>
 
         <FilterBar
+          divisiOptions={divisiOptions}
+          jenjangOptions={jenjangOptions}
           selectedDivisi={selectedDivisi}
           onSelectDivisi={setSelectedDivisi}
           selectedJenjang={selectedJenjang}

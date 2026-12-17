@@ -6,19 +6,21 @@ import {
   ExternalLink,
   FolderSearch,
   GraduationCap,
+  Layers,
   Loader2,
   LogOut,
   Plus,
   RefreshCw,
+  School,
   Search,
   ShieldCheck,
   Trash2,
   Users,
   X,
 } from 'lucide-react'
+import AdminMasterCrud from '../components/AdminMasterCrud'
 import {
   deleteRiwayatPkl,
-  DIVISI_OPTIONS,
   FALLBACK_PHOTO_URL,
 } from '../lib/supabase'
 
@@ -26,12 +28,21 @@ export default function AdminDashboardPage({
   adminUser,
   authReady,
   riwayatList,
+  divisiList,
+  jenjangList,
   loading,
   error,
   onRetry,
   onDeleted,
+  onCreateDivisi,
+  onUpdateDivisi,
+  onDeleteDivisi,
+  onCreateJenjang,
+  onUpdateJenjang,
+  onDeleteJenjang,
   onLogout,
 }) {
+  const [activeTab, setActiveTab] = useState('riwayat')
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedDivisi, setSelectedDivisi] = useState('Semua')
   const [selectedTahun, setSelectedTahun] = useState('Semua')
@@ -75,6 +86,20 @@ export default function AdminDashboardPage({
       smkCount,
       mhsCount,
     }
+  }, [riwayatList])
+
+  const divisiUsage = useMemo(() => {
+    return riwayatList.reduce((acc, item) => {
+      if (item.divisi) acc[item.divisi] = (acc[item.divisi] || 0) + 1
+      return acc
+    }, {})
+  }, [riwayatList])
+
+  const jenjangUsage = useMemo(() => {
+    return riwayatList.reduce((acc, item) => {
+      if (item.jenjang) acc[item.jenjang] = (acc[item.jenjang] || 0) + 1
+      return acc
+    }, {})
   }, [riwayatList])
 
   const availableYears = useMemo(() => {
@@ -237,8 +262,80 @@ export default function AdminDashboardPage({
         </div>
       </div>
 
-      {/* Toolbar Pencarian & Filter */}
-      <div className="mt-6 flex flex-col gap-3 rounded-2xl border border-mint-light/70 bg-white p-4 sm:flex-row sm:items-center">
+      {/* Tab Menu Manajemen Admin */}
+      <div
+        role="tablist"
+        aria-label="Menu manajemen dashboard admin"
+        className="no-scrollbar mt-6 flex items-center gap-2 overflow-x-auto border-b border-mint-light/70 pb-3"
+      >
+        {[
+          { id: 'riwayat', label: 'Riwayat PKL', count: riwayatList.length, icon: Users },
+          { id: 'divisi', label: 'Kelola Divisi', count: divisiList.length, icon: Layers },
+          { id: 'sekolah', label: 'Kelola Sekolah / Jenjang', count: jenjangList.length, icon: School },
+        ].map((tab) => {
+          const Icon = tab.icon
+          const selected = activeTab === tab.id
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              onClick={() => setActiveTab(tab.id)}
+              className={`inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark ${
+                selected
+                  ? 'bg-mint-dark text-white'
+                  : 'border border-mint-light/70 bg-white text-slate-700 hover:bg-mint-soft hover:text-mint-deep'
+              }`}
+            >
+              <Icon className="h-4 w-4" aria-hidden="true" />
+              <span>{tab.label}</span>
+              <span
+                className={`rounded-md px-2 py-0.5 text-xs font-bold ${
+                  selected
+                    ? 'bg-white/20 text-white'
+                    : 'bg-mint-soft text-mint-deep'
+                }`}
+              >
+                {tab.count}
+              </span>
+            </button>
+          )
+        })}
+      </div>
+
+      {activeTab === 'divisi' ? (
+        <div className="mt-6">
+          <AdminMasterCrud
+            title="Kelola Divisi BKD DIY"
+            description="Tambah, ubah, atau hapus daftar divisi penempatan. Perubahan otomatis tampil pada filter galeri dan formulir pengisian riwayat."
+            itemLabel="Divisi"
+            placeholder="Contoh: Bidang Pengembangan Pegawai"
+            items={divisiList}
+            usageCountByName={divisiUsage}
+            onCreate={onCreateDivisi}
+            onUpdate={onUpdateDivisi}
+            onDelete={onDeleteDivisi}
+          />
+        </div>
+      ) : activeTab === 'sekolah' ? (
+        <div className="mt-6">
+          <AdminMasterCrud
+            title="Kelola Kategori Sekolah / Jenjang"
+            description="Tambah, ubah, atau hapus kategori sekolah/jenjang pendidikan (seperti SMK/SMA, Mahasiswa, Politeknik). Perubahan otomatis tampil di filter galeri dan formulir."
+            itemLabel="Sekolah / Jenjang"
+            placeholder="Contoh: SMK/SMA, Mahasiswa, Politeknik"
+            items={jenjangList}
+            usageCountByName={jenjangUsage}
+            onCreate={onCreateJenjang}
+            onUpdate={onUpdateJenjang}
+            onDelete={onDeleteJenjang}
+          />
+        </div>
+      ) : (
+        <>
+          {/* Toolbar Pencarian & Filter */}
+          <div className="mt-6 flex flex-col gap-3 rounded-2xl border border-mint-light/70 bg-white p-4 sm:flex-row sm:items-center">
         <div className="relative flex-1">
           <label htmlFor="admin-search" className="sr-only">
             Cari riwayat peserta
@@ -278,9 +375,9 @@ export default function AdminDashboardPage({
             className="min-h-11 cursor-pointer rounded-xl border border-mint-light/80 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 focus:border-mint-dark focus:ring-2 focus:ring-mint-light/60 focus:outline-none"
           >
             <option value="Semua">Semua Divisi</option>
-            {DIVISI_OPTIONS.map((divisi) => (
-              <option key={divisi} value={divisi}>
-                {divisi}
+            {divisiList.map((divisi) => (
+              <option key={divisi.id} value={divisi.nama}>
+                {divisi.nama}
               </option>
             ))}
           </select>
@@ -497,6 +594,8 @@ export default function AdminDashboardPage({
           </>
         )}
       </div>
+        </>
+      )}
 
       {/* Modal Konfirmasi Hapus */}
       {pendingDelete && (

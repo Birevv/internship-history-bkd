@@ -10,6 +10,8 @@ export const supabase = isSupabaseConfigured
   : null
 
 export const RIWAYAT_TABLE = 'riwayat_pkl'
+export const DIVISI_TABLE = 'divisi'
+export const JENJANG_TABLE = 'jenjang'
 export const STORAGE_BUCKET = 'foto-penarikan'
 export const MAX_PHOTO_SIZE_BYTES = 2 * 1024 * 1024 // 2 MB
 export const ALLOWED_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
@@ -222,4 +224,136 @@ export function subscribeAuthChanges(callback) {
     callback(session?.user ?? null)
   })
   return () => subscription.unsubscribe()
+}
+
+// ============================================================================
+// Master Data CRUD: Divisi & Jenjang/Sekolah
+// ============================================================================
+
+function buildFallbackRecords(names) {
+  return names.map((nama) => ({ id: `default-${nama}`, nama, isFallback: true }))
+}
+
+export async function fetchDivisiList() {
+  if (!supabase) return buildFallbackRecords(DIVISI_OPTIONS)
+
+  const { data, error } = await supabase
+    .from(DIVISI_TABLE)
+    .select('*')
+    .order('created_at', { ascending: true })
+
+  if (error) {
+    return buildFallbackRecords(DIVISI_OPTIONS)
+  }
+
+  return data && data.length > 0 ? data : buildFallbackRecords(DIVISI_OPTIONS)
+}
+
+export async function createDivisi(nama) {
+  const client = assertSupabaseClient()
+  const cleanName = nama.trim()
+  const { data, error } = await client
+    .from(DIVISI_TABLE)
+    .insert([{ nama: cleanName }])
+    .select()
+    .single()
+
+  if (error) {
+    if (error.code === '23505') {
+      throw new Error(`Divisi "${cleanName}" sudah ada.`)
+    }
+    throw new Error(`Gagal menambah divisi: ${error.message}`)
+  }
+
+  return data
+}
+
+export async function updateDivisi(id, nama) {
+  const client = assertSupabaseClient()
+  const cleanName = nama.trim()
+  const { data, error } = await client
+    .from(DIVISI_TABLE)
+    .update({ nama: cleanName })
+    .eq('id', id)
+    .select()
+    .single()
+
+  if (error) {
+    if (error.code === '23505') {
+      throw new Error(`Divisi "${cleanName}" sudah ada.`)
+    }
+    throw new Error(`Gagal memperbarui divisi: ${error.message}`)
+  }
+
+  return data
+}
+
+export async function deleteDivisi(id) {
+  const client = assertSupabaseClient()
+  const { error } = await client.from(DIVISI_TABLE).delete().eq('id', id)
+  if (error) {
+    throw new Error(`Gagal menghapus divisi: ${error.message}`)
+  }
+}
+
+export async function fetchJenjangList() {
+  if (!supabase) return buildFallbackRecords(JENJANG_OPTIONS)
+
+  const { data, error } = await supabase
+    .from(JENJANG_TABLE)
+    .select('*')
+    .order('created_at', { ascending: true })
+
+  if (error) {
+    return buildFallbackRecords(JENJANG_OPTIONS)
+  }
+
+  return data && data.length > 0 ? data : buildFallbackRecords(JENJANG_OPTIONS)
+}
+
+export async function createJenjang(nama) {
+  const client = assertSupabaseClient()
+  const cleanName = nama.trim()
+  const { data, error } = await client
+    .from(JENJANG_TABLE)
+    .insert([{ nama: cleanName }])
+    .select()
+    .single()
+
+  if (error) {
+    if (error.code === '23505') {
+      throw new Error(`Kategori sekolah/jenjang "${cleanName}" sudah ada.`)
+    }
+    throw new Error(`Gagal menambah kategori sekolah: ${error.message}`)
+  }
+
+  return data
+}
+
+export async function updateJenjang(id, nama) {
+  const client = assertSupabaseClient()
+  const cleanName = nama.trim()
+  const { data, error } = await client
+    .from(JENJANG_TABLE)
+    .update({ nama: cleanName })
+    .eq('id', id)
+    .select()
+    .single()
+
+  if (error) {
+    if (error.code === '23505') {
+      throw new Error(`Kategori sekolah/jenjang "${cleanName}" sudah ada.`)
+    }
+    throw new Error(`Gagal memperbarui kategori sekolah: ${error.message}`)
+  }
+
+  return data
+}
+
+export async function deleteJenjang(id) {
+  const client = assertSupabaseClient()
+  const { error } = await client.from(JENJANG_TABLE).delete().eq('id', id)
+  if (error) {
+    throw new Error(`Gagal menghapus kategori sekolah: ${error.message}`)
+  }
 }

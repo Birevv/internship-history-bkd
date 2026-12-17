@@ -40,10 +40,23 @@ const INITIAL_FORM = {
   website: '', // honeypot anti-spam
 }
 
-export default function CreateRiwayatPage({ onCreated }) {
+export default function CreateRiwayatPage({
+  divisiOptions = DIVISI_OPTIONS,
+  jenjangOptions = JENJANG_OPTIONS,
+  onCreated,
+}) {
   const navigate = useNavigate()
 
-  const [form, setForm] = useState(INITIAL_FORM)
+  const resolvedDivisiOptions =
+    divisiOptions.length > 0 ? divisiOptions : DIVISI_OPTIONS
+  const resolvedJenjangOptions =
+    jenjangOptions.length > 0 ? jenjangOptions : JENJANG_OPTIONS
+
+  const [form, setForm] = useState(() => ({
+    ...INITIAL_FORM,
+    jenjang: resolvedJenjangOptions[0],
+    divisi: resolvedDivisiOptions[0],
+  }))
   const [errors, setErrors] = useState({})
   const [submitError, setSubmitError] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -155,11 +168,11 @@ export default function CreateRiwayatPage({ onCreated }) {
       nextErrors.instansi = 'Nama instansi minimal 2 karakter.'
     }
 
-    if (!JENJANG_OPTIONS.includes(form.jenjang)) {
+    if (!resolvedJenjangOptions.includes(form.jenjang)) {
       nextErrors.jenjang = 'Pilih jenjang pendidikan.'
     }
 
-    if (!DIVISI_OPTIONS.includes(form.divisi)) {
+    if (!resolvedDivisiOptions.includes(form.divisi)) {
       nextErrors.divisi = 'Pilih divisi penempatan di BKD DIY.'
     }
 
@@ -342,9 +355,11 @@ export default function CreateRiwayatPage({ onCreated }) {
                 Jenjang Pendidikan <span className="text-red-600">*</span>
               </legend>
               <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {JENJANG_OPTIONS.map((option) => {
+                {resolvedJenjangOptions.map((option) => {
                   const selected = form.jenjang === option
-                  const Icon = option === 'Mahasiswa' ? GraduationCap : School
+                  const Icon = option.toLowerCase().includes('mahasiswa')
+                    ? GraduationCap
+                    : School
                   return (
                     <label
                       key={option}
@@ -397,7 +412,7 @@ export default function CreateRiwayatPage({ onCreated }) {
                 onChange={(e) => handleFieldChange('divisi', e.target.value)}
                 className="mt-1.5 min-h-11 w-full cursor-pointer rounded-xl border border-mint-light/90 bg-white px-3.5 py-2 text-sm text-slate-800 focus:border-mint-dark focus:ring-2 focus:ring-mint-light/60 focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-50"
               >
-                {DIVISI_OPTIONS.map((divisi) => (
+                {resolvedDivisiOptions.map((divisi) => (
                   <option key={divisi} value={divisi}>
                     {divisi}
                   </option>

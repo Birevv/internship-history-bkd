@@ -31,7 +31,7 @@ export default function HeroSection({
   return (
     <section
       id="beranda"
-      className="relative scroll-mt-24 overflow-hidden border-b border-mint-light/70 bg-gradient-to-b from-mint-soft/80 via-surface to-surface"
+      className="relative scroll-mt-24 overflow-hidden bg-surface"
     >
       <YogyaBackgroundAccent />
 
