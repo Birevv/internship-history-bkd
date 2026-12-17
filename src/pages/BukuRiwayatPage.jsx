@@ -22,6 +22,8 @@ import { EDITORIAL_EASE } from '../utils/motion'
 
 const CURRENT_YEAR = String(new Date().getFullYear())
 
+const BOOK_OPEN_EASE = [0.16, 1, 0.3, 1]
+
 export default function BukuRiwayatPage({
   riwayatList,
   divisiOptions = DIVISI_OPTIONS,
@@ -202,47 +204,94 @@ export default function BukuRiwayatPage({
     if (prefersReducedMotion) {
       return {
         enter: { opacity: 0 },
-        center: { opacity: 1, transition: { duration: 0.2 } },
-        exit: { opacity: 0, transition: { duration: 0.15 } },
+        center: { opacity: 1, transition: { duration: 0.25 } },
+        exit: { opacity: 0, transition: { duration: 0.2 } },
       }
     }
 
     if (isDesktop) {
       return {
-        enter: (dir) => ({
-          opacity: 0,
-          rotateY: dir > 0 ? 14 : -14,
-          x: dir > 0 ? 28 : -28,
-        }),
+        enter: ({ dir, isCover }) =>
+          isCover
+            ? {
+                opacity: 0,
+                rotateY: -36,
+                scale: 0.96,
+                transformOrigin: 'left center',
+              }
+            : {
+                opacity: 0,
+                rotateY: dir > 0 ? 16 : -16,
+                x: dir > 0 ? 44 : -44,
+                scale: 0.982,
+                transformOrigin: dir > 0 ? '20% 50%' : '80% 50%',
+              },
         center: {
           opacity: 1,
           rotateY: 0,
           x: 0,
-          transition: { duration: 0.42, ease: EDITORIAL_EASE },
+          scale: 1,
+          transformOrigin: '50% 50%',
+          transition: {
+            duration: 0.62,
+            ease: BOOK_OPEN_EASE,
+            opacity: { duration: 0.42, ease: 'easeOut' },
+          },
         },
-        exit: (dir) => ({
-          opacity: 0,
-          rotateY: dir > 0 ? -14 : 14,
-          x: dir > 0 ? -28 : 28,
-          transition: { duration: 0.28, ease: EDITORIAL_EASE },
-        }),
+        exit: ({ dir, isCover }) =>
+          isCover
+            ? {
+                opacity: 0,
+                rotateY: -44,
+                scale: 0.97,
+                transformOrigin: 'left center',
+                transition: {
+                  duration: 0.54,
+                  ease: BOOK_OPEN_EASE,
+                  opacity: { duration: 0.36, ease: 'easeInOut' },
+                },
+              }
+            : {
+                opacity: 0,
+                rotateY: dir > 0 ? -16 : 16,
+                x: dir > 0 ? -44 : 44,
+                scale: 0.982,
+                transformOrigin: dir > 0 ? '80% 50%' : '20% 50%',
+                transition: {
+                  duration: 0.46,
+                  ease: EDITORIAL_EASE,
+                  opacity: { duration: 0.32, ease: 'easeInOut' },
+                },
+              },
       }
     }
 
     return {
-      enter: (dir) => ({
+      enter: ({ dir }) => ({
         opacity: 0,
-        x: dir > 0 ? 36 : -36,
+        x: dir > 0 ? 52 : -52,
+        scale: 0.985,
       }),
       center: {
         opacity: 1,
         x: 0,
-        transition: { duration: 0.3, ease: EDITORIAL_EASE },
+        scale: 1,
+        transition: {
+          type: 'spring',
+          stiffness: 240,
+          damping: 28,
+          mass: 0.85,
+          opacity: { duration: 0.28, ease: 'easeOut' },
+        },
       },
-      exit: (dir) => ({
+      exit: ({ dir }) => ({
         opacity: 0,
-        x: dir > 0 ? -36 : 36,
-        transition: { duration: 0.22, ease: EDITORIAL_EASE },
+        x: dir > 0 ? -52 : 52,
+        scale: 0.985,
+        transition: {
+          duration: 0.28,
+          ease: EDITORIAL_EASE,
+        },
       }),
     }
   }, [isDesktop, prefersReducedMotion])
@@ -365,21 +414,39 @@ export default function BukuRiwayatPage({
               </button>
             </div>
           ) : (
-            <div style={{ perspective: '1600px' }}>
-              <AnimatePresence mode="wait" custom={direction}>
+            <div
+              className="relative overflow-hidden py-1"
+              style={{ perspective: '2200px' }}
+            >
+              <AnimatePresence
+                initial={false}
+                mode="popLayout"
+                custom={{ dir: direction, isCover: activeView.type === 'cover' }}
+              >
                 <motion.div
                   key={`${isDesktop ? 'd' : 'm'}-${activeView.id}`}
-                  custom={direction}
+                  custom={{ dir: direction, isCover: activeView.type === 'cover' }}
                   variants={pageTurnVariants}
                   initial="enter"
                   animate="center"
                   exit="exit"
                   drag={!isDesktop ? 'x' : false}
                   dragConstraints={{ left: 0, right: 0 }}
-                  dragElastic={0.18}
+                  dragElastic={0.22}
                   onDragEnd={handleDragEnd}
-                  className="mx-auto w-full"
+                  style={{ transformStyle: 'preserve-3d' }}
+                  className="relative mx-auto w-full will-change-transform"
                 >
+                  {/* Kilau bayangan lipatan kertas halus saat halaman berganti */}
+                  {!prefersReducedMotion && activeView.type !== 'cover' && (
+                    <motion.div
+                      aria-hidden="true"
+                      initial={{ opacity: 0.22 }}
+                      animate={{ opacity: 0 }}
+                      transition={{ duration: 0.55, ease: BOOK_OPEN_EASE }}
+                      className="pointer-events-none absolute inset-0 z-20 rounded-2xl bg-linear-to-r from-black/10 via-white/15 to-black/10"
+                    />
+                  )}
                   {activeView.type === 'cover' && (
                     <BookCover
                       totalAlumni={filteredItems.length}
