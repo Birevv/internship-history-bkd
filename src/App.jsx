@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { AnimatePresence, MotionConfig } from 'motion/react'
 import Footer from './components/Footer'
 import Navbar from './components/Navbar'
+import PageTransition from './components/PageTransition'
 import Toast from './components/Toast'
 import {
   createDivisi,
@@ -20,16 +22,46 @@ import {
   updateDivisi,
   updateJenjang,
 } from './lib/supabase'
-import AdminDashboardPage from './pages/AdminDashboardPage'
-import AdminLoginPage from './pages/AdminLoginPage'
-import CreateRiwayatPage from './pages/CreateRiwayatPage'
-import DetailRiwayatPage from './pages/DetailRiwayatPage'
 import HomePage from './pages/HomePage'
+
+const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage'))
+const AdminLoginPage = lazy(() => import('./pages/AdminLoginPage'))
+const CreateRiwayatPage = lazy(() => import('./pages/CreateRiwayatPage'))
+const DetailRiwayatPage = lazy(() => import('./pages/DetailRiwayatPage'))
+const WelcomeIntro = lazy(() => import('./components/WelcomeIntro'))
+
+function RouteFallback() {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="mx-auto flex min-h-[45vh] max-w-6xl items-center justify-center px-4 text-sm font-medium text-slate-500"
+    >
+      Memuat halaman...
+    </div>
+  )
+}
 
 const MISSING_ENV_MESSAGE =
   'Variabel lingkungan Supabase belum dikonfigurasi. Pastikan VITE_SUPABASE_URL dan VITE_SUPABASE_ANON_KEY tersedia pada file .env.'
 
+const WELCOME_INTRO_STORAGE_KEY = 'bkd_diy_welcome_intro_seen'
+
+function shouldShowWelcomeIntroInitially() {
+  if (typeof window === 'undefined') return false
+  if (window.location.pathname !== '/') return false
+  try {
+    return window.localStorage.getItem(WELCOME_INTRO_STORAGE_KEY) !== 'true'
+  } catch {
+    return false
+  }
+}
+
 function App() {
+  const location = useLocation()
+  const [showWelcomeIntro, setShowWelcomeIntro] = useState(
+    shouldShowWelcomeIntroInitially,
+  )
   const [riwayatList, setRiwayatList] = useState([])
   const [divisiList, setDivisiList] = useState(() =>
     DIVISI_OPTIONS.map((nama) => ({ id: `default-${nama}`, nama, isFallback: true })),
@@ -210,86 +242,123 @@ function App() {
     setToastMessage('')
   }, [])
 
+  const handleCompleteIntro = useCallback(() => {
+    setShowWelcomeIntro(false)
+    try {
+      window.localStorage.setItem(WELCOME_INTRO_STORAGE_KEY, 'true')
+    } catch {
+      // Abaikan jika browser membatasi akses localStorage
+    }
+  }, [])
+
+  const handleReplayIntro = useCallback(() => {
+    setShowWelcomeIntro(true)
+  }, [])
+
   return (
-    <div className="flex min-h-screen flex-col bg-surface text-slate-800">
-      <Navbar adminUser={adminUser} onLogout={handleAdminLogout} />
+    <MotionConfig reducedMotion="user">
+      <div className="flex min-h-screen flex-col bg-surface text-slate-800">
+        <Navbar adminUser={adminUser} onLogout={handleAdminLogout} />
 
-      <main className="flex-1">
-        <Routes>
-          <Route
-            path="/"
-            element={
-              <HomePage
-                riwayatList={riwayatList}
-                divisiOptions={divisiOptions}
-                jenjangOptions={jenjangOptions}
-                loading={loading}
-                error={error}
-                onRetry={loadRiwayat}
+        <main className="flex-1">
+          <Suspense fallback={<RouteFallback />}>
+            <AnimatePresence mode="wait">
+              <Routes location={location} key={location.pathname}>
+              <Route
+                path="/"
+                element={
+                  <PageTransition>
+                    <HomePage
+                      riwayatList={riwayatList}
+                      divisiOptions={divisiOptions}
+                      jenjangOptions={jenjangOptions}
+                      loading={loading}
+                      error={error}
+                      onRetry={loadRiwayat}
+                    />
+                  </PageTransition>
+                }
               />
-            }
-          />
-          <Route
-            path="/isi-riwayat"
-            element={
-              <CreateRiwayatPage
-                divisiOptions={divisiOptions}
-                jenjangOptions={jenjangOptions}
-                onCreated={handleCreated}
+              <Route
+                path="/isi-riwayat"
+                element={
+                  <PageTransition>
+                    <CreateRiwayatPage
+                      divisiOptions={divisiOptions}
+                      jenjangOptions={jenjangOptions}
+                      onCreated={handleCreated}
+                    />
+                  </PageTransition>
+                }
               />
-            }
-          />
-          <Route
-            path="/riwayat/:id"
-            element={
-              <DetailRiwayatPage
-                riwayatList={riwayatList}
-                listLoading={loading}
-                isAdmin={Boolean(adminUser)}
-                onDeleted={handleDeleted}
+              <Route
+                path="/riwayat/:id"
+                element={
+                  <PageTransition>
+                    <DetailRiwayatPage
+                      riwayatList={riwayatList}
+                      listLoading={loading}
+                      isAdmin={Boolean(adminUser)}
+                      onDeleted={handleDeleted}
+                    />
+                  </PageTransition>
+                }
               />
-            }
-          />
-          <Route
-            path="/admin"
-            element={
-              <AdminDashboardPage
-                adminUser={adminUser}
-                authReady={authReady}
-                riwayatList={riwayatList}
-                divisiList={divisiList}
-                jenjangList={jenjangList}
-                loading={loading}
-                error={error}
-                onRetry={loadRiwayat}
-                onDeleted={handleDeleted}
-                onCreateDivisi={handleCreateDivisi}
-                onUpdateDivisi={handleUpdateDivisi}
-                onDeleteDivisi={handleDeleteDivisi}
-                onCreateJenjang={handleCreateJenjang}
-                onUpdateJenjang={handleUpdateJenjang}
-                onDeleteJenjang={handleDeleteJenjang}
-                onLogout={handleAdminLogout}
+              <Route
+                path="/admin"
+                element={
+                  <PageTransition>
+                    <AdminDashboardPage
+                      adminUser={adminUser}
+                      authReady={authReady}
+                      riwayatList={riwayatList}
+                      divisiList={divisiList}
+                      jenjangList={jenjangList}
+                      loading={loading}
+                      error={error}
+                      onRetry={loadRiwayat}
+                      onDeleted={handleDeleted}
+                      onCreateDivisi={handleCreateDivisi}
+                      onUpdateDivisi={handleUpdateDivisi}
+                      onDeleteDivisi={handleDeleteDivisi}
+                      onCreateJenjang={handleCreateJenjang}
+                      onUpdateJenjang={handleUpdateJenjang}
+                      onDeleteJenjang={handleDeleteJenjang}
+                      onLogout={handleAdminLogout}
+                    />
+                  </PageTransition>
+                }
               />
-            }
-          />
-          <Route
-            path="/admin/login"
-            element={
-              <AdminLoginPage
-                adminUser={adminUser}
-                onLoginSuccess={handleAdminLogin}
+              <Route
+                path="/admin/login"
+                element={
+                  <PageTransition>
+                    <AdminLoginPage
+                      adminUser={adminUser}
+                      onLoginSuccess={handleAdminLogin}
+                    />
+                  </PageTransition>
+                }
               />
-            }
-          />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </main>
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </AnimatePresence>
+          </Suspense>
+        </main>
 
-      <Footer adminUser={adminUser} />
+        <Footer adminUser={adminUser} onReplayIntro={handleReplayIntro} />
 
-      <Toast message={toastMessage} onClose={handleCloseToast} />
-    </div>
+        <Toast message={toastMessage} onClose={handleCloseToast} />
+
+        <Suspense fallback={null}>
+          <AnimatePresence>
+            {showWelcomeIntro && (
+              <WelcomeIntro onComplete={handleCompleteIntro} />
+            )}
+          </AnimatePresence>
+        </Suspense>
+      </div>
+    </MotionConfig>
   )
 }
 

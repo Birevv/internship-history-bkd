@@ -1,5 +1,11 @@
 import { Link } from 'react-router-dom'
+import { motion } from 'motion/react'
 import { AlertCircle, FolderSearch, Plus, RefreshCw, RotateCcw } from 'lucide-react'
+import {
+  fadeUpItemVariants,
+  staggerGridVariants,
+  VIEWPORT_ONCE,
+} from '../utils/motion'
 import AlumniCard from './AlumniCard'
 
 function SkeletonCard() {
@@ -115,10 +121,18 @@ export default function GalleryGrid({
   }
 
   return (
-    <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+    <motion.div
+      variants={staggerGridVariants}
+      initial="hidden"
+      whileInView="visible"
+      viewport={VIEWPORT_ONCE}
+      className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3"
+    >
       {items.map((item) => (
-        <AlumniCard key={item.id} item={item} />
+        <motion.div key={item.id} variants={fadeUpItemVariants}>
+          <AlumniCard item={item} />
+        </motion.div>
       ))}
-    </div>
+    </motion.div>
   )
 }

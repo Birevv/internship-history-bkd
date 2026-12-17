@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import { AnimatePresence, motion } from 'motion/react'
 import { LogOut, Menu, Plus, ShieldCheck, X } from 'lucide-react'
+import { EDITORIAL_EASE } from '../utils/motion'
 
 const NAV_LINKS = [
   { label: 'Beranda', to: '/#beranda' },
@@ -15,7 +17,12 @@ export default function Navbar({ adminUser, onLogout }) {
   const isCreatePage = location.pathname === '/isi-riwayat'
 
   return (
-    <header className="sticky top-0 z-40 border-b border-mint-light/30 bg-white/85 backdrop-blur-md">
+    <motion.header
+      initial={{ opacity: 0, y: -6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.28, ease: EDITORIAL_EASE }}
+      className="sticky top-0 z-40 border-b border-mint-light/30 bg-white/85 backdrop-blur-md"
+    >
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
         <Link
           to="/"
@@ -94,50 +101,56 @@ export default function Navbar({ adminUser, onLogout }) {
         </div>
       </div>
 
-      {mobileMenuOpen && (
-        <nav
-          id="mobile-nav"
-          aria-label="Navigasi mobile"
-          className="border-t border-mint-light/70 bg-white px-4 py-3 md:hidden"
-        >
-          <div className="flex flex-col gap-1">
-            {NAV_LINKS.map((item) => (
-              <Link
-                key={item.to}
-                to={item.to}
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-slate-700 transition-colors hover:bg-mint-soft hover:text-mint-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark"
-              >
-                {item.label}
-              </Link>
-            ))}
-
-            {adminUser && (
-              <>
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <motion.nav
+            id="mobile-nav"
+            aria-label="Navigasi mobile"
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.2, ease: EDITORIAL_EASE }}
+            className="border-t border-mint-light/70 bg-white px-4 py-3 md:hidden"
+          >
+            <div className="flex flex-col gap-1">
+              {NAV_LINKS.map((item) => (
                 <Link
-                  to="/admin"
+                  key={item.to}
+                  to={item.to}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="mt-1 flex min-h-11 items-center gap-2 rounded-lg bg-mint-soft px-3 text-sm font-semibold text-mint-deep"
+                  className="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-slate-700 transition-colors hover:bg-mint-soft hover:text-mint-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark"
                 >
-                  <ShieldCheck className="h-4 w-4 text-mint-dark" aria-hidden="true" />
-                  <span>Dashboard Admin</span>
+                  {item.label}
                 </Link>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileMenuOpen(false)
-                    onLogout?.()
-                  }}
-                  className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 text-left text-sm font-semibold text-red-700 hover:bg-red-50"
-                >
-                  <LogOut className="h-4 w-4" aria-hidden="true" />
-                  <span>Keluar ({adminUser.email})</span>
-                </button>
-              </>
-            )}
-          </div>
-        </nav>
-      )}
-    </header>
+              ))}
+
+              {adminUser && (
+                <>
+                  <Link
+                    to="/admin"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="mt-1 flex min-h-11 items-center gap-2 rounded-lg bg-mint-soft px-3 text-sm font-semibold text-mint-deep"
+                  >
+                    <ShieldCheck className="h-4 w-4 text-mint-dark" aria-hidden="true" />
+                    <span>Dashboard Admin</span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false)
+                      onLogout?.()
+                    }}
+                    className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 text-left text-sm font-semibold text-red-700 hover:bg-red-50"
+                  >
+                    <LogOut className="h-4 w-4" aria-hidden="true" />
+                    <span>Keluar ({adminUser.email})</span>
+                  </button>
+                </>
+              )}
+            </div>
+          </motion.nav>
+        )}
+      </AnimatePresence>
+    </motion.header>
   )
 }

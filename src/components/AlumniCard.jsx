@@ -13,7 +13,7 @@ export default function AlumniCard({ item }) {
   }
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-2xl border border-mint-light/70 bg-white transition-all duration-200 hover:border-mint-medium hover:shadow-md">
+    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-mint-light/70 bg-white transition-all duration-250 ease-out hover:-translate-y-1 hover:border-mint-medium hover:shadow-md">
       <Link
         to={detailPath}
         aria-label={`Lihat detail riwayat PKL ${item.nama}`}
@@ -25,7 +25,11 @@ export default function AlumniCard({ item }) {
           loading="lazy"
           decoding="async"
           onError={handleImageError}
-          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+          className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-linear-to-t from-slate-900/25 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
         />
 
         <span className="absolute top-3 left-3 max-w-[70%] truncate rounded-lg bg-sun px-2.5 py-1 text-xs font-semibold text-mint-deep shadow-xs">

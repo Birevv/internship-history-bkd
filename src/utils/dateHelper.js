@@ -13,6 +13,21 @@ const BULAN_SINGKAT = [
   'Des',
 ]
 
+const BULAN_LENGKAP = [
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
+]
+
 /**
  * Mem-parse string tanggal YYYY-MM-DD secara aman tanpa pergeseran timezone lokal.
  */
@@ -135,4 +150,18 @@ export function extractYear(tglMulai, tglSelesai) {
   if (start) return String(start.getUTCFullYear())
 
   return String(new Date().getFullYear())
+}
+
+/**
+ * Memformat tanggal YYYY-MM-DD menjadi format lengkap bahasa Indonesia:
+ * contoh: "5 Januari 2026".
+ */
+export function formatFullDate(dateString) {
+  const date = parseIsoDate(dateString)
+  if (!date) return '-'
+
+  const day = date.getUTCDate()
+  const month = BULAN_LENGKAP[date.getUTCMonth()]
+  const year = date.getUTCFullYear()
+  return `${day} ${month} ${year}`
 }

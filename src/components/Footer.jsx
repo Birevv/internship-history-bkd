@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
-import { MapPin, ShieldCheck } from 'lucide-react'
+import { MapPin, PlayCircle, ShieldCheck } from 'lucide-react'
 
-export default function Footer({ adminUser }) {
+export default function Footer({ adminUser, onReplayIntro }) {
   return (
     <footer className="mt-auto border-t border-mint-light/70 bg-white">
       <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
@@ -26,6 +26,16 @@ export default function Footer({ adminUser }) {
 
         <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500">
           <p>&copy; 2026 Badan Kepegawaian Daerah DIY.</p>
+          {onReplayIntro && (
+            <button
+              type="button"
+              onClick={onReplayIntro}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 font-medium text-slate-500 transition-colors hover:bg-mint-soft hover:text-mint-deep focus-visible:outline-2 focus-visible:outline-mint-dark"
+            >
+              <PlayCircle className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Putar Intro</span>
+            </button>
+          )}
           <Link
             to={adminUser ? '/admin' : '/admin/login'}
             className="inline-flex items-center gap-1 rounded-md px-2 py-1 font-medium text-slate-500 transition-colors hover:bg-mint-soft hover:text-mint-deep focus-visible:outline-2 focus-visible:outline-mint-dark"

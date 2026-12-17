@@ -1,9 +1,14 @@
 import { useEffect } from 'react'
+import { motion } from 'motion/react'
 import { X } from 'lucide-react'
 import { FALLBACK_PHOTO_URL } from '../lib/supabase'
+import { EDITORIAL_EASE } from '../utils/motion'
 
 export default function LightboxModal({ photoUrl, nama, instansi, onClose }) {
   useEffect(() => {
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+
     const handleKeyDown = (event) => {
       if (event.key === 'Escape') {
         event.stopPropagation()
@@ -12,7 +17,10 @@ export default function LightboxModal({ photoUrl, nama, instansi, onClose }) {
     }
 
     window.addEventListener('keydown', handleKeyDown, true)
-    return () => window.removeEventListener('keydown', handleKeyDown, true)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', handleKeyDown, true)
+    }
   }, [onClose])
 
   const resolvedUrl = photoUrl || FALLBACK_PHOTO_URL
@@ -24,12 +32,16 @@ export default function LightboxModal({ photoUrl, nama, instansi, onClose }) {
   }
 
   return (
-    <div
+    <motion.div
       role="dialog"
       aria-modal="true"
       aria-label={`Pratinjau foto layar penuh ${nama}`}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.22, ease: EDITORIAL_EASE }}
       onClick={onClose}
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/90 p-4 animate-fade-in sm:p-6"
+      className="fixed inset-0 z-60 flex items-center justify-center bg-slate-950/90 p-4 sm:p-6"
     >
       <button
         type="button"
@@ -40,9 +52,13 @@ export default function LightboxModal({ photoUrl, nama, instansi, onClose }) {
         <X className="h-5 w-5" aria-hidden="true" />
       </button>
 
-      <figure
+      <motion.figure
+        initial={{ opacity: 0, scale: 0.96, y: 8 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.97, y: 6 }}
+        transition={{ duration: 0.28, ease: EDITORIAL_EASE }}
         onClick={(event) => event.stopPropagation()}
-        className="flex max-h-[90vh] max-w-5xl flex-col items-center animate-slide-up"
+        className="flex max-h-[90vh] max-w-5xl flex-col items-center"
       >
         <img
           src={resolvedUrl}
@@ -54,7 +70,7 @@ export default function LightboxModal({ photoUrl, nama, instansi, onClose }) {
           <span className="font-semibold">{nama}</span>
           {instansi ? <span className="text-white/75"> ({instansi})</span> : null}
         </figcaption>
-      </figure>
-    </div>
+      </motion.figure>
+    </motion.div>
   )
 }

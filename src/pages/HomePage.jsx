@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation } from 'react-router-dom'
+import { motion } from 'motion/react'
 import FilterBar from '../components/FilterBar'
 import GalleryGrid from '../components/GalleryGrid'
 import HeroSection from '../components/HeroSection'
+import { fadeUpItemVariants, VIEWPORT_ONCE } from '../utils/motion'
 
 export default function HomePage({
   riwayatList,
@@ -110,7 +112,13 @@ export default function HomePage({
         aria-labelledby="galeri-heading"
         className="mx-auto max-w-6xl scroll-mt-24 px-4 py-10 sm:px-6 sm:py-12 lg:px-8"
       >
-        <div className="mb-6 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+        <motion.div
+          variants={fadeUpItemVariants}
+          initial="hidden"
+          whileInView="visible"
+          viewport={VIEWPORT_ONCE}
+          className="mb-6 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between"
+        >
           <div>
             <h2
               id="galeri-heading"
@@ -123,7 +131,7 @@ export default function HomePage({
               divisi, jenjang, atau tahun pelaksanaan.
             </p>
           </div>
-        </div>
+        </motion.div>
 
         <FilterBar
           divisiOptions={divisiOptions}
