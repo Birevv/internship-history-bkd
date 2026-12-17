@@ -62,6 +62,13 @@ create policy "Publik dapat menambahkan riwayat PKL"
     and tahun ~ '^\d{4}$'
   );
 
+drop policy if exists "Admin dapat menghapus riwayat PKL" on public.riwayat_pkl;
+create policy "Admin dapat menghapus riwayat PKL"
+  on public.riwayat_pkl
+  for delete
+  to authenticated
+  using (true);
+
 -- 3. Storage Bucket publik untuk foto bersama penarikan (maks 2 MB, khusus gambar)
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
@@ -94,6 +101,13 @@ create policy "Publik dapat mengunggah foto penarikan"
     bucket_id = 'foto-penarikan'
     and lower(storage.extension(name)) in ('jpg', 'jpeg', 'png', 'webp')
   );
+
+drop policy if exists "Admin dapat menghapus foto penarikan" on storage.objects;
+create policy "Admin dapat menghapus foto penarikan"
+  on storage.objects
+  for delete
+  to authenticated
+  using (bucket_id = 'foto-penarikan');
 
 -- 4. Seed data awal (6 alumni realistis dari instansi pendidikan di DIY)
 -- Menggunakan pengecekan agar tidak menduplikasi data jika script dijalankan ulang

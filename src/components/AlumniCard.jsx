@@ -1,8 +1,10 @@
+import { Link } from 'react-router-dom'
 import { ArrowRight, Building2, Calendar, Clock } from 'lucide-react'
 import { FALLBACK_PHOTO_URL } from '../lib/supabase'
 
-export default function AlumniCard({ item, onSelect }) {
+export default function AlumniCard({ item }) {
   const photoSrc = item.foto_url || FALLBACK_PHOTO_URL
+  const detailPath = `/riwayat/${item.id}`
 
   const handleImageError = (event) => {
     if (event.currentTarget.src !== FALLBACK_PHOTO_URL) {
@@ -12,11 +14,10 @@ export default function AlumniCard({ item, onSelect }) {
 
   return (
     <article className="group flex flex-col overflow-hidden rounded-2xl border border-mint-light/70 bg-white transition-all duration-200 hover:border-mint-medium hover:shadow-md">
-      <button
-        type="button"
-        onClick={() => onSelect(item)}
+      <Link
+        to={detailPath}
         aria-label={`Lihat detail riwayat PKL ${item.nama}`}
-        className="relative block aspect-video w-full cursor-pointer overflow-hidden bg-mint-soft text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-mint-dark"
+        className="relative block aspect-video w-full overflow-hidden bg-mint-soft text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-mint-dark"
       >
         <img
           src={photoSrc}
@@ -34,12 +35,17 @@ export default function AlumniCard({ item, onSelect }) {
         <span className="absolute top-3 right-3 rounded-lg bg-white/95 px-2.5 py-1 text-xs font-bold text-mint-deep shadow-xs">
           {item.tahun}
         </span>
-      </button>
+      </Link>
 
       <div className="flex flex-1 flex-col p-5">
         <div>
           <h3 className="font-display text-lg font-bold tracking-tight text-slate-900">
-            {item.nama}
+            <Link
+              to={detailPath}
+              className="rounded transition-colors hover:text-mint-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark"
+            >
+              {item.nama}
+            </Link>
           </h3>
           <p className="mt-1 flex items-center gap-1.5 text-sm font-medium text-mint-dark">
             <Building2 className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -73,14 +79,13 @@ export default function AlumniCard({ item, onSelect }) {
             {item.jenjang}
           </span>
 
-          <button
-            type="button"
-            onClick={() => onSelect(item)}
-            className="inline-flex min-h-10 cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-mint-dark transition-colors hover:bg-mint-soft hover:text-mint-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark"
+          <Link
+            to={detailPath}
+            className="inline-flex min-h-10 items-center gap-1 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-mint-dark transition-colors hover:bg-mint-soft hover:text-mint-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark"
           >
             <span>Lihat Detail</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </button>
+          </Link>
         </div>
       </div>
     </article>

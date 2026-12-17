@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { AlertCircle, FolderSearch, Plus, RefreshCw, RotateCcw } from 'lucide-react'
 import AlumniCard from './AlumniCard'
 
@@ -35,8 +36,6 @@ export default function GalleryGrid({
   hasActiveFilters,
   onResetFilters,
   onRetry,
-  onSelectAlumni,
-  onOpenForm,
 }) {
   if (loading) {
     return (
@@ -103,14 +102,13 @@ export default function GalleryGrid({
             <span>Reset Semua Filter</span>
           </button>
         ) : (
-          <button
-            type="button"
-            onClick={onOpenForm}
-            className="mt-6 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-sun px-5 py-2.5 text-sm font-semibold text-mint-deep transition-colors hover:bg-sun-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark"
+          <Link
+            to="/isi-riwayat"
+            className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-xl bg-sun px-5 py-2.5 text-sm font-semibold text-mint-deep transition-colors hover:bg-sun-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             <span>Isi Riwayat PKL</span>
-          </button>
+          </Link>
         )}
       </div>
     )
@@ -119,7 +117,7 @@ export default function GalleryGrid({
   return (
     <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
       {items.map((item) => (
-        <AlumniCard key={item.id} item={item} onSelect={onSelectAlumni} />
+        <AlumniCard key={item.id} item={item} />
       ))}
     </div>
   )
