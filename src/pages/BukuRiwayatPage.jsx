@@ -11,7 +11,7 @@ import {
   Printer,
   RefreshCw,
 } from 'lucide-react'
-import BookAlumniPage from '../components/book/BookAlumniPage'
+import BookAlumniPage, { BookAlumniSpread } from '../components/book/BookAlumniPage'
 import BookBackCover from '../components/book/BookBackCover'
 import BookCover from '../components/book/BookCover'
 import BookPrintView from '../components/book/BookPrintView'
@@ -93,46 +93,22 @@ export default function BukuRiwayatPage({
   const views = useMemo(() => {
     const list = [
       { id: 'cover', type: 'cover', label: 'Sampul Depan' },
-      { id: 'toc', type: 'toc', label: 'Daftar Isi' },
+      { id: 'toc', type: 'toc', label: 'Pengantar & Daftar Isi' },
     ]
 
-    if (isDesktop) {
-      for (let i = 0; i < filteredItems.length; i += 2) {
-        if (i + 1 < filteredItems.length) {
-          list.push({
-            id: `pair-${filteredItems[i].id}`,
-            type: 'pair',
-            left: filteredItems[i],
-            leftNum: i + 1,
-            right: filteredItems[i + 1],
-            rightNum: i + 2,
-            label: `Hal. ${i + 1}–${i + 2}`,
-          })
-        } else {
-          list.push({
-            id: `pair-end-${filteredItems[i].id}`,
-            type: 'pair-end',
-            left: filteredItems[i],
-            leftNum: i + 1,
-            label: `Hal. ${i + 1} & Penutup`,
-          })
-        }
-      }
-      if (filteredItems.length % 2 === 0) {
-        list.push({ id: 'back', type: 'back', label: 'Sampul Belakang' })
-      }
-    } else {
-      filteredItems.forEach((item, idx) => {
-        list.push({
-          id: `single-${item.id}`,
-          type: 'single',
-          alumni: item,
-          num: idx + 1,
-          label: `Hal. ${idx + 1} (${item.nama})`,
-        })
+    filteredItems.forEach((item, idx) => {
+      list.push({
+        id: `alumni-${item.id}`,
+        type: 'alumni',
+        alumni: item,
+        num: idx + 1,
+        label: isDesktop
+          ? `Hal. ${idx * 2 + 1}–${idx * 2 + 2} (${item.nama})`
+          : `Alumni ${idx + 1} (${item.nama})`,
       })
-      list.push({ id: 'back', type: 'back', label: 'Sampul Belakang' })
-    }
+    })
+
+    list.push({ id: 'back', type: 'back', label: 'Sampul Belakang' })
 
     return list
   }, [filteredItems, isDesktop])
@@ -163,12 +139,9 @@ export default function BukuRiwayatPage({
 
   const handleJumpToAlumni = useCallback(
     (alumniIdx) => {
-      const targetViewIndex = isDesktop
-        ? 2 + Math.floor(alumniIdx / 2)
-        : 2 + alumniIdx
-      goToIndex(targetViewIndex)
+      goToIndex(2 + alumniIdx)
     },
-    [goToIndex, isDesktop],
+    [goToIndex],
   )
 
   // Navigasi keyboard (Panah Kiri/Kanan/Home)
@@ -314,8 +287,8 @@ export default function BukuRiwayatPage({
                 Buku Riwayat PKL &amp; Magang
               </h1>
               <p className="text-xs text-slate-600">
-                1 halaman per alumni &middot; Gunakan panah atau geser untuk
-                membalik halaman
+                2 halaman per alumni (kiri deskripsi, kanan foto) &middot;
+                Gunakan panah atau geser untuk membalik halaman
               </p>
             </div>
           </div>
@@ -480,57 +453,24 @@ export default function BukuRiwayatPage({
                       </div>
                     ))}
 
-                  {activeView.type === 'pair' && (
-                    <div className="relative grid min-h-[600px] grid-cols-2 overflow-hidden rounded-2xl border border-mint-light/90 bg-[#FDFCF7] shadow-lg">
-                      <div className="border-r border-mint-light/70">
-                        <BookAlumniPage
-                          alumni={activeView.left}
-                          pageNumber={activeView.leftNum}
-                          totalAlumniPages={filteredItems.length}
-                          onOpenLightbox={setLightboxAlumni}
-                        />
-                      </div>
-                      <BookAlumniPage
-                        alumni={activeView.right}
-                        pageNumber={activeView.rightNum}
-                        totalAlumniPages={filteredItems.length}
-                        onOpenLightbox={setLightboxAlumni}
-                      />
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-y-0 left-1/2 w-8 -translate-x-1/2 bg-linear-to-r from-black/8 via-transparent to-black/8"
-                      />
-                    </div>
-                  )}
-
-                  {activeView.type === 'pair-end' && (
-                    <div className="relative grid min-h-[600px] grid-cols-2 overflow-hidden rounded-2xl border border-mint-light/90 bg-[#FDFCF7] shadow-lg">
-                      <div className="border-r border-mint-light/70">
-                        <BookAlumniPage
-                          alumni={activeView.left}
-                          pageNumber={activeView.leftNum}
-                          totalAlumniPages={filteredItems.length}
-                          onOpenLightbox={setLightboxAlumni}
-                        />
-                      </div>
-                      <BookBackCover onBackToCover={() => goToIndex(0)} />
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-y-0 left-1/2 w-8 -translate-x-1/2 bg-linear-to-r from-black/8 via-transparent to-black/8"
-                      />
-                    </div>
-                  )}
-
-                  {activeView.type === 'single' && (
-                    <div className="overflow-hidden rounded-2xl border border-mint-light/90 bg-[#FDFCF7] shadow-md">
-                      <BookAlumniPage
+                  {activeView.type === 'alumni' &&
+                    (isDesktop ? (
+                      <BookAlumniSpread
                         alumni={activeView.alumni}
-                        pageNumber={activeView.num}
-                        totalAlumniPages={filteredItems.length}
+                        alumniNumber={activeView.num}
+                        totalAlumni={filteredItems.length}
                         onOpenLightbox={setLightboxAlumni}
                       />
-                    </div>
-                  )}
+                    ) : (
+                      <div className="overflow-hidden rounded-2xl border border-mint-light/90 bg-[#FDFCF7] shadow-md">
+                        <BookAlumniPage
+                          alumni={activeView.alumni}
+                          pageNumber={activeView.num}
+                          totalAlumniPages={filteredItems.length}
+                          onOpenLightbox={setLightboxAlumni}
+                        />
+                      </div>
+                    ))}
 
                   {activeView.type === 'back' && (
                     <div className="mx-auto max-w-lg overflow-hidden rounded-2xl shadow-xl">

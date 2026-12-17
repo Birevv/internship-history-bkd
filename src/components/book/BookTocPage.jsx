@@ -103,7 +103,9 @@ export function BookTocPage({ items, onJumpToAlumni }) {
                       </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-1.5 text-xs font-bold text-mint-dark tabular-nums">
-                      <span>Hal. {idx + 1}</span>
+                      <span>
+                        Hal. {idx * 2 + 1}–{idx * 2 + 2}
+                      </span>
                       <ArrowRight
                         className="h-3.5 w-3.5 opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100"
                         aria-hidden="true"
