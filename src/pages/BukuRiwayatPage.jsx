@@ -116,10 +116,16 @@ export default function BukuRiwayatPage({
 
   const safeIndex = Math.min(currentIndex, Math.max(0, views.length - 1))
   const activeView = views[safeIndex]
-  const isBookOpen = safeIndex > 0
+  const isFrontCover = activeView.type === 'cover'
+  const isBackCover = activeView.type === 'back'
+  const isBookOpen = !isFrontCover && !isBackCover
 
-  // Konten dalam yang tetap tampil di bawah sampul saat sampul 3D membuka/menutup
-  const innerView = isBookOpen ? activeView : views[1]
+  // Konten dalam yang tetap tampil di bawah sampul saat sampul depan/belakang 3D membuka/menutup
+  const innerView = isBookOpen
+    ? activeView
+    : isBackCover
+      ? views[Math.max(1, views.length - 2)]
+      : views[1]
 
   const goToIndex = useCallback(
     (nextIdx) => {
@@ -127,7 +133,9 @@ export default function BukuRiwayatPage({
       if (bounded === safeIndex) return
       const nextDir = bounded > safeIndex ? 1 : -1
       setDirection(nextDir)
-      if (safeIndex > 0 && bounded > 0) {
+      const currentIsInner = safeIndex > 0 && safeIndex < views.length - 1
+      const nextIsInner = bounded > 0 && bounded < views.length - 1
+      if (currentIsInner && nextIsInner) {
         setFlipSeq((prev) => prev + 1)
       }
       setCurrentIndex(bounded)
@@ -256,42 +264,7 @@ export default function BukuRiwayatPage({
       )
     }
 
-    // Sampul Belakang dalam format spread 2 halaman
-    return (
-      <div className="relative grid min-h-[600px] grid-cols-2 overflow-hidden rounded-2xl border border-mint-light/90 bg-[#FDFCF7]">
-        <div className="flex flex-col justify-between border-r border-mint-light/70 bg-[#FDFCF7]">
-          <KawungTopStrip id="kawung-closing-left" />
-          <div className="my-auto px-10 text-center">
-            <p className="text-xs font-bold tracking-[0.2em] text-mint-dark uppercase">
-              Akhir Arsip
-            </p>
-            <h2 className="mt-2 font-display text-2xl font-extrabold text-mint-deep">
-              Yogyakarta Heritage
-            </h2>
-            <p className="mt-3 text-sm leading-relaxed text-slate-600">
-              Seluruh halaman pada edisi ini telah selesai dibaca. Kamu dapat
-              kembali ke Daftar Isi atau menutup buku ke Sampul Depan.
-            </p>
-            <button
-              type="button"
-              onClick={() => goToIndex(1)}
-              className="mt-6 inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-mint-light bg-white px-4 py-2 text-xs font-semibold text-mint-deep transition-colors hover:bg-mint-soft"
-            >
-              <List className="h-4 w-4" aria-hidden="true" />
-              <span>Kembali ke Daftar Isi</span>
-            </button>
-          </div>
-          <div className="border-t border-mint-light/50 px-8 py-3 text-right text-xs text-slate-500">
-            BKD DIY &middot; {yearRangeLabel}
-          </div>
-        </div>
-        <BookBackCover onBackToCover={() => goToIndex(0)} />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-1/2 w-10 -translate-x-1/2 bg-linear-to-r from-black/10 via-transparent to-black/10"
-        />
-      </div>
-    )
+    return null
   }
 
   return (
@@ -418,7 +391,7 @@ export default function BukuRiwayatPage({
                   <motion.div
                     initial={false}
                     animate={{
-                      x: isBookOpen ? '0%' : '-25%',
+                      x: isFrontCover ? '-25%' : isBackCover ? '25%' : '0%',
                     }}
                     transition={
                       prefersReducedMotion
@@ -502,8 +475,8 @@ export default function BukuRiwayatPage({
                     <motion.div
                       initial={false}
                       animate={{
-                        rotateY: isBookOpen ? -180 : 0,
-                        opacity: isBookOpen ? 0 : 1,
+                        rotateY: isFrontCover ? 0 : -180,
+                        opacity: isFrontCover ? 1 : 0,
                       }}
                       transition={
                         prefersReducedMotion
@@ -512,7 +485,7 @@ export default function BukuRiwayatPage({
                               rotateY: { duration: 0.95, ease: BOOK_OPEN_EASE },
                               opacity: {
                                 duration: 0.28,
-                                delay: isBookOpen ? 0.62 : 0,
+                                delay: isFrontCover ? 0 : 0.62,
                                 ease: 'easeOut',
                               },
                             }
@@ -522,7 +495,7 @@ export default function BukuRiwayatPage({
                         transformStyle: 'preserve-3d',
                       }}
                       className={`absolute inset-y-0 left-1/2 z-30 w-1/2 ${
-                        isBookOpen ? 'pointer-events-none' : 'pointer-events-auto'
+                        isFrontCover ? 'pointer-events-auto' : 'pointer-events-none'
                       }`}
                     >
                       {/* Sisi Depan Sampul */}
@@ -554,6 +527,68 @@ export default function BukuRiwayatPage({
                           />
                           <p className="mt-2 font-display text-xs font-bold tracking-[0.2em] text-mint-deep uppercase">
                             Arsip Resmi BKD DIY
+                          </p>
+                        </div>
+                        <div className="h-4" />
+                      </div>
+                    </motion.div>
+
+                    {/* SAMPUL BELAKANG 3D (Menutup buku langsung dari sisi kanan ke tengah, 180° → 0°) */}
+                    <motion.div
+                      initial={false}
+                      animate={{
+                        rotateY: isBackCover ? 0 : 180,
+                        opacity: isBackCover ? 1 : 0,
+                      }}
+                      transition={
+                        prefersReducedMotion
+                          ? { duration: 0.25 }
+                          : {
+                              rotateY: { duration: 0.95, ease: BOOK_OPEN_EASE },
+                              opacity: {
+                                duration: 0.28,
+                                delay: isBackCover ? 0 : 0.62,
+                                ease: 'easeOut',
+                              },
+                            }
+                      }
+                      style={{
+                        transformOrigin: 'right center',
+                        transformStyle: 'preserve-3d',
+                      }}
+                      className={`absolute inset-y-0 left-0 z-30 w-1/2 ${
+                        isBackCover ? 'pointer-events-auto' : 'pointer-events-none'
+                      }`}
+                    >
+                      {/* Sisi Luar Sampul Belakang (Penutup Arsip) */}
+                      <div
+                        style={{ backfaceVisibility: 'hidden' }}
+                        className="h-full w-full"
+                      >
+                        <BookBackCover
+                          onBackToCover={() => goToIndex(0)}
+                          className="h-full w-full rounded-l-2xl rounded-r-md"
+                        />
+                      </div>
+
+                      {/* Sisi Dalam Sampul Belakang (terlihat saat menutup melewati 90°) */}
+                      <div
+                        aria-hidden="true"
+                        style={{
+                          backfaceVisibility: 'hidden',
+                          transform: 'rotateY(180deg)',
+                        }}
+                        className="absolute inset-0 flex flex-col justify-between overflow-hidden rounded-l-md rounded-r-2xl border border-mint-light/80 bg-[#F4F2E8] shadow-inner"
+                      >
+                        <KawungTopStrip id="kawung-inside-back" />
+                        <div className="my-auto text-center opacity-35">
+                          <img
+                            src="/logo-bkd.png"
+                            alt=""
+                            className="mx-auto h-14 w-14 object-contain"
+                          />
+                          <p className="mt-2 font-display text-xs font-bold tracking-[0.2em] text-mint-deep uppercase">
+                            Penutup Arsip BKD DIY
                           </p>
                         </div>
                         <div className="h-4" />

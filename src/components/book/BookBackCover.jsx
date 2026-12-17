@@ -2,9 +2,18 @@ import { Link } from 'react-router-dom'
 import { MapPin, Plus, RotateCcw } from 'lucide-react'
 import { CoverHeritageWatermark, KeratonCorners } from './BookOrnaments'
 
-export default function BookBackCover({ onBackToCover }) {
+export default function BookBackCover({ onBackToCover, className = '' }) {
   return (
-    <div className="relative flex h-full min-h-[540px] flex-col justify-between overflow-hidden bg-linear-to-br from-mint-deep via-[#18511C] to-[#0F3813] p-7 text-center text-white sm:min-h-[600px] sm:p-10">
+    <div
+      className={`relative flex h-full min-h-[540px] w-full flex-col justify-between overflow-hidden border border-sun/40 bg-linear-to-br from-mint-deep via-[#18511C] to-[#0F3813] p-7 text-center text-white shadow-xl sm:min-h-[600px] sm:p-10 ${
+        className || 'rounded-2xl'
+      }`}
+    >
+      {/* Efek tulang buku di tepi kanan */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 right-0 w-5 bg-linear-to-l from-black/35 via-white/10 to-transparent"
+      />
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-3 rounded-xl border border-sun/35 sm:inset-4"
