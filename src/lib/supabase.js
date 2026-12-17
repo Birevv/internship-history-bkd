@@ -100,6 +100,21 @@ export async function fetchRiwayatPkl() {
   return data ?? []
 }
 
+export async function fetchRiwayatPklById(id) {
+  const client = assertSupabaseClient()
+  const { data, error } = await client
+    .from(RIWAYAT_TABLE)
+    .select('*')
+    .eq('id', id)
+    .maybeSingle()
+
+  if (error) {
+    throw new Error(`Gagal memuat detail riwayat PKL: ${error.message}`)
+  }
+
+  return data
+}
+
 export async function uploadFotoPenarikan(file) {
   const validation = validatePhotoFile(file)
   if (!validation.valid) {
@@ -143,4 +158,68 @@ export async function createRiwayatPkl(payload) {
   }
 
   return data
+}
+
+function extractStoragePathFromUrl(fotoUrl) {
+  if (!fotoUrl || typeof fotoUrl !== 'string') return null
+  const marker = `/storage/v1/object/public/${STORAGE_BUCKET}/`
+  const markerIndex = fotoUrl.indexOf(marker)
+  if (markerIndex === -1) return null
+  return decodeURIComponent(fotoUrl.slice(markerIndex + marker.length))
+}
+
+export async function deleteRiwayatPkl(item) {
+  const client = assertSupabaseClient()
+
+  const { error: deleteError } = await client
+    .from(RIWAYAT_TABLE)
+    .delete()
+    .eq('id', item.id)
+
+  if (deleteError) {
+    throw new Error(`Gagal menghapus riwayat PKL: ${deleteError.message}`)
+  }
+
+  const storagePath = extractStoragePathFromUrl(item.foto_url)
+  if (storagePath) {
+    await client.storage.from(STORAGE_BUCKET).remove([storagePath])
+  }
+}
+
+export async function signInAdmin(email, password) {
+  const client = assertSupabaseClient()
+  const { data, error } = await client.auth.signInWithPassword({
+    email: email.trim(),
+    password,
+  })
+
+  if (error) {
+    throw new Error('Email atau kata sandi admin tidak valid.')
+  }
+
+  return data.user
+}
+
+export async function signOutAdmin() {
+  const client = assertSupabaseClient()
+  const { error } = await client.auth.signOut()
+  if (error) {
+    throw new Error(`Gagal keluar dari sesi admin: ${error.message}`)
+  }
+}
+
+export async function getAdminUser() {
+  if (!supabase) return null
+  const { data } = await supabase.auth.getSession()
+  return data.session?.user ?? null
+}
+
+export function subscribeAuthChanges(callback) {
+  if (!supabase) return () => {}
+  const {
+    data: { subscription },
+  } = supabase.auth.onAuthStateChange((_event, session) => {
+    callback(session?.user ?? null)
+  })
+  return () => subscription.unsubscribe()
 }

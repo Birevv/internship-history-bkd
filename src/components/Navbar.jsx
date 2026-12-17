@@ -1,30 +1,34 @@
 import { useState } from 'react'
-import { GraduationCap, Menu, Plus, X } from 'lucide-react'
+import { Link, useLocation } from 'react-router-dom'
+import { LogOut, Menu, Plus, ShieldCheck, X } from 'lucide-react'
 
 const NAV_LINKS = [
-  { label: 'Beranda', href: '#beranda' },
-  { label: 'Galeri Alumni', href: '#galeri' },
-  { label: 'Statistik', href: '#statistik' },
+  { label: 'Beranda', to: '/#beranda' },
+  { label: 'Galeri Alumni', to: '/#galeri' },
+  { label: 'Statistik', to: '/#statistik' },
 ]
 
-export default function Navbar({ onOpenForm }) {
+export default function Navbar({ adminUser, onLogout }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const location = useLocation()
 
-  const handleOpenForm = () => {
-    setMobileMenuOpen(false)
-    onOpenForm?.()
-  }
+  const isCreatePage = location.pathname === '/isi-riwayat'
 
   return (
     <header className="sticky top-0 z-40 border-b border-mint-light/70 bg-white/90 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
-        <a
-          href="#beranda"
+        <Link
+          to="/"
+          onClick={() => setMobileMenuOpen(false)}
           className="group flex items-center gap-3 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark"
         >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-mint-deep text-sun transition-transform duration-150 group-hover:scale-[1.03]">
-            <GraduationCap className="h-5 w-5" aria-hidden="true" />
-          </span>
+          <img
+            src="/logo-bkd.png"
+            alt="Logo Riwayat PKL BKD DIY"
+            width="40"
+            height="40"
+            className="h-10 w-10 shrink-0 object-contain transition-transform duration-150 group-hover:scale-[1.04]"
+          />
           <span className="flex flex-col leading-tight">
             <span className="font-display text-base font-bold tracking-tight text-mint-deep sm:text-lg">
               Riwayat PKL BKD DIY
@@ -33,29 +37,45 @@ export default function Navbar({ onOpenForm }) {
               Badan Kepegawaian Daerah DIY
             </span>
           </span>
-        </a>
+        </Link>
 
         <nav aria-label="Navigasi utama" className="hidden items-center gap-1 md:flex">
           {NAV_LINKS.map((item) => (
-            <a
-              key={item.href}
-              href={item.href}
+            <Link
+              key={item.to}
+              to={item.to}
               className="rounded-lg px-3.5 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-mint-soft hover:text-mint-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark"
             >
               {item.label}
-            </a>
+            </Link>
           ))}
         </nav>
 
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={handleOpenForm}
-            className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl bg-sun px-4 py-2 text-sm font-semibold text-mint-deep shadow-xs transition-colors hover:bg-sun-hover active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark"
+          {adminUser && (
+            <Link
+              to="/admin"
+              onClick={() => setMobileMenuOpen(false)}
+              className="hidden min-h-11 items-center gap-1.5 rounded-xl border border-mint-light bg-mint-soft px-3.5 py-2 text-xs font-semibold text-mint-deep transition-colors hover:bg-mint-light/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark sm:inline-flex"
+            >
+              <ShieldCheck className="h-4 w-4 text-mint-dark" aria-hidden="true" />
+              <span>Dashboard Admin</span>
+            </Link>
+          )}
+
+          <Link
+            to="/isi-riwayat"
+            aria-current={isCreatePage ? 'page' : undefined}
+            onClick={() => setMobileMenuOpen(false)}
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold shadow-xs transition-colors active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark ${
+              isCreatePage
+                ? 'bg-mint-deep text-sun'
+                : 'bg-sun text-mint-deep hover:bg-sun-hover'
+            }`}
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             <span>Isi Riwayat PKL</span>
-          </button>
+          </Link>
 
           <button
             type="button"
@@ -82,15 +102,39 @@ export default function Navbar({ onOpenForm }) {
         >
           <div className="flex flex-col gap-1">
             {NAV_LINKS.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
+              <Link
+                key={item.to}
+                to={item.to}
                 onClick={() => setMobileMenuOpen(false)}
                 className="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-slate-700 transition-colors hover:bg-mint-soft hover:text-mint-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark"
               >
                 {item.label}
-              </a>
+              </Link>
             ))}
+
+            {adminUser && (
+              <>
+                <Link
+                  to="/admin"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="mt-1 flex min-h-11 items-center gap-2 rounded-lg bg-mint-soft px-3 text-sm font-semibold text-mint-deep"
+                >
+                  <ShieldCheck className="h-4 w-4 text-mint-dark" aria-hidden="true" />
+                  <span>Dashboard Admin</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false)
+                    onLogout?.()
+                  }}
+                  className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 text-left text-sm font-semibold text-red-700 hover:bg-red-50"
+                >
+                  <LogOut className="h-4 w-4" aria-hidden="true" />
+                  <span>Keluar ({adminUser.email})</span>
+                </button>
+              </>
+            )}
           </div>
         </nav>
       )}
