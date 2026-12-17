@@ -162,6 +162,16 @@ export default function AdminLoginPage({ adminUser, onLoginSuccess }) {
                 <span>Masuk sebagai Admin</span>
               )}
             </button>
+
+            <p className="border-t border-mint-light/60 pt-4 text-center text-xs text-slate-600">
+              Peserta PKL atau Magang?{' '}
+              <Link
+                to="/login"
+                className="font-semibold text-mint-deep underline underline-offset-2 hover:text-mint-dark focus-visible:outline-2 focus-visible:outline-mint-dark"
+              >
+                Masuk melalui halaman Login Peserta
+              </Link>
+            </p>
           </form>
       </div>
     </section>

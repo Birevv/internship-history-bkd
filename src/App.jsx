@@ -14,10 +14,12 @@ import {
   fetchDivisiList,
   fetchJenjangList,
   fetchRiwayatPkl,
-  getAdminUser,
+  getCurrentUser,
+  getUserDisplayName,
+  isAdminUser,
   isSupabaseConfigured,
   JENJANG_OPTIONS,
-  signOutAdmin,
+  signOutUser,
   subscribeAuthChanges,
   updateDivisi,
   updateJenjang,
@@ -29,6 +31,7 @@ const AdminLoginPage = lazy(() => import('./pages/AdminLoginPage'))
 const BukuRiwayatPage = lazy(() => import('./pages/BukuRiwayatPage'))
 const CreateRiwayatPage = lazy(() => import('./pages/CreateRiwayatPage'))
 const DetailRiwayatPage = lazy(() => import('./pages/DetailRiwayatPage'))
+const LoginPage = lazy(() => import('./pages/LoginPage'))
 const WelcomeIntro = lazy(() => import('./components/WelcomeIntro'))
 
 function RouteFallback() {
@@ -74,9 +77,14 @@ function App() {
   const [error, setError] = useState(
     isSupabaseConfigured ? '' : MISSING_ENV_MESSAGE,
   )
-  const [adminUser, setAdminUser] = useState(null)
+  const [currentUser, setCurrentUser] = useState(null)
   const [authReady, setAuthReady] = useState(!isSupabaseConfigured)
   const [toastMessage, setToastMessage] = useState('')
+
+  const adminUser = useMemo(
+    () => (isAdminUser(currentUser) ? currentUser : null),
+    [currentUser],
+  )
 
   useEffect(() => {
     if (!isSupabaseConfigured) return undefined
@@ -85,17 +93,17 @@ function App() {
 
     async function fetchInitialData() {
       try {
-        const [data, divisiData, jenjangData, currentUser] = await Promise.all([
+        const [data, divisiData, jenjangData, sessionUser] = await Promise.all([
           fetchRiwayatPkl(),
           fetchDivisiList(),
           fetchJenjangList(),
-          getAdminUser(),
+          getCurrentUser(),
         ])
         if (!cancelled) {
           setRiwayatList(data)
           setDivisiList(divisiData)
           setJenjangList(jenjangData)
-          setAdminUser(currentUser)
+          setCurrentUser(sessionUser)
         }
       } catch (err) {
         if (!cancelled) {
@@ -116,7 +124,7 @@ function App() {
     fetchInitialData()
     const unsubscribe = subscribeAuthChanges((user) => {
       if (!cancelled) {
-        setAdminUser(user)
+        setCurrentUser(user)
         setAuthReady(true)
       }
     })
@@ -185,13 +193,27 @@ function App() {
     setToastMessage(`Divisi "${created.nama}" berhasil ditambahkan.`)
   }, [])
 
-  const handleUpdateDivisi = useCallback(async (id, nama) => {
-    const updated = await updateDivisi(id, nama)
-    setDivisiList((prev) =>
-      prev.map((item) => (item.id === id ? updated : item)),
-    )
-    setToastMessage(`Divisi diperbarui menjadi "${updated.nama}".`)
-  }, [])
+  const handleUpdateDivisi = useCallback(
+    async (id, nama) => {
+      const previousNama =
+        divisiList.find((item) => item.id === id)?.nama ?? ''
+      const updated = await updateDivisi(id, nama, previousNama)
+      setDivisiList((prev) =>
+        prev.map((item) => (item.id === id ? updated : item)),
+      )
+      if (previousNama && previousNama !== updated.nama) {
+        setRiwayatList((prev) =>
+          prev.map((entry) =>
+            entry.divisi === previousNama
+              ? { ...entry, divisi: updated.nama }
+              : entry,
+          ),
+        )
+      }
+      setToastMessage(`Divisi diperbarui menjadi "${updated.nama}".`)
+    },
+    [divisiList],
+  )
 
   const handleDeleteDivisi = useCallback(async (item) => {
     await deleteDivisi(item.id)
@@ -208,13 +230,27 @@ function App() {
     setToastMessage(`Kategori sekolah "${created.nama}" berhasil ditambahkan.`)
   }, [])
 
-  const handleUpdateJenjang = useCallback(async (id, nama) => {
-    const updated = await updateJenjang(id, nama)
-    setJenjangList((prev) =>
-      prev.map((item) => (item.id === id ? updated : item)),
-    )
-    setToastMessage(`Kategori sekolah diperbarui menjadi "${updated.nama}".`)
-  }, [])
+  const handleUpdateJenjang = useCallback(
+    async (id, nama) => {
+      const previousNama =
+        jenjangList.find((item) => item.id === id)?.nama ?? ''
+      const updated = await updateJenjang(id, nama, previousNama)
+      setJenjangList((prev) =>
+        prev.map((item) => (item.id === id ? updated : item)),
+      )
+      if (previousNama && previousNama !== updated.nama) {
+        setRiwayatList((prev) =>
+          prev.map((entry) =>
+            entry.jenjang === previousNama
+              ? { ...entry, jenjang: updated.nama }
+              : entry,
+          ),
+        )
+      }
+      setToastMessage(`Kategori sekolah diperbarui menjadi "${updated.nama}".`)
+    },
+    [jenjangList],
+  )
 
   const handleDeleteJenjang = useCallback(async (item) => {
     await deleteJenjang(item.id)
@@ -222,19 +258,29 @@ function App() {
     setToastMessage(`Kategori sekolah "${item.nama}" berhasil dihapus.`)
   }, [])
 
+  const handleUserAuthSuccess = useCallback((user, action) => {
+    setCurrentUser(user)
+    const name = getUserDisplayName(user)
+    if (action === 'register') {
+      setToastMessage(`Akun ${name} berhasil dibuat. Selamat datang!`)
+    } else {
+      setToastMessage(`Selamat datang, ${name}!`)
+    }
+  }, [])
+
   const handleAdminLogin = useCallback((user) => {
-    setAdminUser(user)
+    setCurrentUser(user)
     setToastMessage('Berhasil masuk ke Dashboard Admin BKD DIY.')
   }, [])
 
-  const handleAdminLogout = useCallback(async () => {
+  const handleLogout = useCallback(async () => {
     try {
-      await signOutAdmin()
-      setAdminUser(null)
-      setToastMessage('Berhasil keluar dari mode Admin.')
+      await signOutUser()
+      setCurrentUser(null)
+      setToastMessage('Anda telah keluar dari akun.')
     } catch (err) {
       setToastMessage(
-        err instanceof Error ? err.message : 'Gagal keluar dari mode Admin.',
+        err instanceof Error ? err.message : 'Gagal keluar dari akun.',
       )
     }
   }, [])
@@ -259,7 +305,11 @@ function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="flex min-h-screen flex-col bg-surface text-slate-800">
-        <Navbar adminUser={adminUser} onLogout={handleAdminLogout} />
+        <Navbar
+          currentUser={currentUser}
+          adminUser={adminUser}
+          onLogout={handleLogout}
+        />
 
         <main className="flex-1">
           <Suspense fallback={<RouteFallback />}>
@@ -275,6 +325,7 @@ function App() {
                       jenjangOptions={jenjangOptions}
                       loading={loading}
                       error={error}
+                      isAuthenticated={Boolean(currentUser)}
                       onRetry={loadRiwayat}
                     />
                   </PageTransition>
@@ -294,10 +345,25 @@ function App() {
                 }
               />
               <Route
+                path="/login"
+                element={
+                  <PageTransition>
+                    <LoginPage
+                      currentUser={currentUser}
+                      authReady={authReady}
+                      onAuthSuccess={handleUserAuthSuccess}
+                    />
+                  </PageTransition>
+                }
+              />
+              <Route
                 path="/isi-riwayat"
                 element={
                   <PageTransition>
                     <CreateRiwayatPage
+                      key={currentUser?.id || 'guest'}
+                      currentUser={currentUser}
+                      authReady={authReady}
                       divisiOptions={divisiOptions}
                       jenjangOptions={jenjangOptions}
                       onCreated={handleCreated}
@@ -338,7 +404,7 @@ function App() {
                       onCreateJenjang={handleCreateJenjang}
                       onUpdateJenjang={handleUpdateJenjang}
                       onDeleteJenjang={handleDeleteJenjang}
-                      onLogout={handleAdminLogout}
+                      onLogout={handleLogout}
                     />
                   </PageTransition>
                 }

@@ -1,6 +1,13 @@
 import { Link } from 'react-router-dom'
 import { motion } from 'motion/react'
-import { AlertCircle, FolderSearch, Plus, RefreshCw, RotateCcw } from 'lucide-react'
+import {
+  AlertCircle,
+  FolderSearch,
+  LogIn,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+} from 'lucide-react'
 import {
   fadeUpItemVariants,
   staggerGridVariants,
@@ -40,6 +47,7 @@ export default function GalleryGrid({
   loading,
   error,
   hasActiveFilters,
+  isAuthenticated = false,
   onResetFilters,
   onRetry,
 }) {
@@ -107,13 +115,21 @@ export default function GalleryGrid({
             <RotateCcw className="h-4 w-4" aria-hidden="true" />
             <span>Reset Semua Filter</span>
           </button>
-        ) : (
+        ) : isAuthenticated ? (
           <Link
             to="/isi-riwayat"
             className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-xl bg-sun px-5 py-2.5 text-sm font-semibold text-mint-deep transition-colors hover:bg-sun-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             <span>Isi Riwayat PKL</span>
+          </Link>
+        ) : (
+          <Link
+            to="/login"
+            className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-xl bg-sun px-5 py-2.5 text-sm font-semibold text-mint-deep transition-colors hover:bg-sun-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark"
+          >
+            <LogIn className="h-4 w-4" aria-hidden="true" />
+            <span>Masuk untuk Isi Riwayat</span>
           </Link>
         )}
       </div>

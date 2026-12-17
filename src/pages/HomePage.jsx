@@ -12,6 +12,7 @@ export default function HomePage({
   jenjangOptions,
   loading,
   error,
+  isAuthenticated = false,
   onRetry,
 }) {
   const location = useLocation()
@@ -136,6 +137,7 @@ export default function HomePage({
             loading={loading}
             error={error}
             hasActiveFilters={hasActiveFilters}
+            isAuthenticated={isAuthenticated}
             onResetFilters={handleResetFilters}
             onRetry={onRetry}
           />

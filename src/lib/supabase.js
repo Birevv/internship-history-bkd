@@ -188,6 +188,91 @@ export async function deleteRiwayatPkl(item) {
   }
 }
 
+const adminEmailsRaw = import.meta.env.VITE_ADMIN_EMAILS?.trim() || ''
+const configuredAdminEmails = adminEmailsRaw
+  .split(',')
+  .map((entry) => entry.trim().toLowerCase())
+  .filter(Boolean)
+
+export function isAdminUser(user) {
+  if (!user) return false
+  if (user.app_metadata?.role === 'admin') return true
+  const email = user.email?.trim().toLowerCase()
+  if (email && configuredAdminEmails.includes(email)) return true
+  return false
+}
+
+export function getUserDisplayName(user) {
+  if (!user) return ''
+  const fullName = user.user_metadata?.full_name?.trim()
+  if (fullName) return fullName
+  if (user.email) return user.email.split('@')[0]
+  return 'Pengguna'
+}
+
+export async function signInUser(email, password) {
+  const client = assertSupabaseClient()
+  const { data, error } = await client.auth.signInWithPassword({
+    email: email.trim(),
+    password,
+  })
+
+  if (error) {
+    if (error.message?.toLowerCase().includes('email not confirmed')) {
+      throw new Error(
+        'Email belum diverifikasi. Silakan periksa kotak masuk email Anda terlebih dahulu.',
+      )
+    }
+    throw new Error('Email atau kata sandi tidak sesuai. Periksa kembali data Anda.')
+  }
+
+  return data.user
+}
+
+export async function signUpUser({ fullName, email, password }) {
+  const client = assertSupabaseClient()
+  const { data, error } = await client.auth.signUp({
+    email: email.trim(),
+    password,
+    options: {
+      data: {
+        full_name: fullName.trim(),
+      },
+    },
+  })
+
+  if (error) {
+    const message = error.message?.toLowerCase() || ''
+    if (message.includes('already registered') || message.includes('already exists')) {
+      throw new Error('Email ini sudah terdaftar. Silakan masuk menggunakan akun Anda.')
+    }
+    if (message.includes('password')) {
+      throw new Error('Kata sandi minimal 6 karakter.')
+    }
+    throw new Error(`Gagal mendaftar akun: ${error.message}`)
+  }
+
+  return {
+    user: data.user ?? null,
+    session: data.session ?? null,
+    needsEmailConfirmation: Boolean(data.user && !data.session),
+  }
+}
+
+export async function signOutUser() {
+  const client = assertSupabaseClient()
+  const { error } = await client.auth.signOut()
+  if (error) {
+    throw new Error(`Gagal keluar dari sesi: ${error.message}`)
+  }
+}
+
+export async function getCurrentUser() {
+  if (!supabase) return null
+  const { data } = await supabase.auth.getSession()
+  return data.session?.user ?? null
+}
+
 export async function signInAdmin(email, password) {
   const client = assertSupabaseClient()
   const { data, error } = await client.auth.signInWithPassword({
@@ -199,21 +284,23 @@ export async function signInAdmin(email, password) {
     throw new Error('Email atau kata sandi admin tidak valid.')
   }
 
+  if (!isAdminUser(data.user)) {
+    await client.auth.signOut()
+    throw new Error(
+      'Akun ini bukan akun Admin BKD DIY. Silakan masuk melalui halaman Login Peserta.',
+    )
+  }
+
   return data.user
 }
 
 export async function signOutAdmin() {
-  const client = assertSupabaseClient()
-  const { error } = await client.auth.signOut()
-  if (error) {
-    throw new Error(`Gagal keluar dari sesi admin: ${error.message}`)
-  }
+  return signOutUser()
 }
 
 export async function getAdminUser() {
-  if (!supabase) return null
-  const { data } = await supabase.auth.getSession()
-  return data.session?.user ?? null
+  const user = await getCurrentUser()
+  return isAdminUser(user) ? user : null
 }
 
 export function subscribeAuthChanges(callback) {
@@ -268,7 +355,7 @@ export async function createDivisi(nama) {
   return data
 }
 
-export async function updateDivisi(id, nama) {
+export async function updateDivisi(id, nama, previousNama = '') {
   const client = assertSupabaseClient()
   const cleanName = nama.trim()
   const { data, error } = await client
@@ -283,6 +370,14 @@ export async function updateDivisi(id, nama) {
       throw new Error(`Divisi "${cleanName}" sudah ada.`)
     }
     throw new Error(`Gagal memperbarui divisi: ${error.message}`)
+  }
+
+  const oldName = previousNama.trim()
+  if (oldName && oldName !== cleanName) {
+    await client
+      .from(RIWAYAT_TABLE)
+      .update({ divisi: cleanName })
+      .eq('divisi', oldName)
   }
 
   return data
@@ -330,7 +425,7 @@ export async function createJenjang(nama) {
   return data
 }
 
-export async function updateJenjang(id, nama) {
+export async function updateJenjang(id, nama, previousNama = '') {
   const client = assertSupabaseClient()
   const cleanName = nama.trim()
   const { data, error } = await client
@@ -345,6 +440,14 @@ export async function updateJenjang(id, nama) {
       throw new Error(`Kategori sekolah/jenjang "${cleanName}" sudah ada.`)
     }
     throw new Error(`Gagal memperbarui kategori sekolah: ${error.message}`)
+  }
+
+  const oldName = previousNama.trim()
+  if (oldName && oldName !== cleanName) {
+    await client
+      .from(RIWAYAT_TABLE)
+      .update({ jenjang: cleanName })
+      .eq('jenjang', oldName)
   }
 
   return data

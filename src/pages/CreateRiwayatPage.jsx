@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import {
   AlertCircle,
   ArrowLeft,
@@ -11,6 +11,7 @@ import {
   School,
   Trash2,
   Upload,
+  UserCheck,
 } from 'lucide-react'
 import {
   createRiwayatPkl,
@@ -41,6 +42,8 @@ const INITIAL_FORM = {
 }
 
 export default function CreateRiwayatPage({
+  currentUser,
+  authReady = true,
   divisiOptions = DIVISI_OPTIONS,
   jenjangOptions = JENJANG_OPTIONS,
   onCreated,
@@ -54,6 +57,7 @@ export default function CreateRiwayatPage({
 
   const [form, setForm] = useState(() => ({
     ...INITIAL_FORM,
+    nama: currentUser?.user_metadata?.full_name?.trim() || '',
     jenjang: resolvedJenjangOptions[0],
     divisi: resolvedDivisiOptions[0],
   }))
@@ -249,6 +253,31 @@ export default function CreateRiwayatPage({
 
   const kesanCount = form.kesan.length
 
+  if (!authReady) {
+    return (
+      <section className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8">
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex items-center justify-center gap-2 rounded-2xl border border-mint-light/70 bg-white p-10 text-sm text-slate-600"
+        >
+          <Loader2 className="h-5 w-5 animate-spin text-mint-dark" aria-hidden="true" />
+          <span>Memeriksa sesi akun...</span>
+        </div>
+      </section>
+    )
+  }
+
+  if (!currentUser) {
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={{ from: '/isi-riwayat', reason: 'riwayat-required' }}
+      />
+    )
+  }
+
   return (
     <section className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
       <div className="mb-6">
@@ -270,6 +299,10 @@ export default function CreateRiwayatPage({
           <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
             Lengkapi data pelaksanaan PKL atau Magang kamu di Badan Kepegawaian
             Daerah DIY agar tercatat dalam galeri alumni.
+          </p>
+          <p className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-white/80 px-3 py-1.5 text-xs font-semibold text-mint-deep">
+            <UserCheck className="h-3.5 w-3.5 text-mint-dark" aria-hidden="true" />
+            <span>Masuk sebagai {currentUser.email}</span>
           </p>
         </div>
 

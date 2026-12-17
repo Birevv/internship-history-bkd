@@ -17,6 +17,7 @@ create table if not exists public.riwayat_pkl (
   tahun text not null,
   kesan text not null,
   foto_url text,
+  user_id uuid references auth.users(id) on delete set null default auth.uid(),
   created_at timestamptz not null default now(),
 
   constraint riwayat_pkl_nama_length check (char_length(trim(nama)) between 2 and 120),
@@ -35,6 +36,19 @@ create index if not exists idx_riwayat_pkl_created_at on public.riwayat_pkl (cre
 create index if not exists idx_riwayat_pkl_tahun on public.riwayat_pkl (tahun);
 create index if not exists idx_riwayat_pkl_divisi on public.riwayat_pkl (divisi);
 
+-- Pastikan kolom user_id tersedia jika tabel sudah dibuat sebelumnya
+alter table public.riwayat_pkl
+  add column if not exists user_id uuid references auth.users(id) on delete set null default auth.uid();
+
+-- Helper untuk mengecek peran admin (set via raw_app_meta_data.role = 'admin')
+create or replace function public.is_admin()
+returns boolean
+language sql
+stable
+as $$
+  select coalesce((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin', false);
+$$;
+
 -- 2. Row Level Security (RLS) untuk tabel riwayat_pkl
 alter table public.riwayat_pkl enable row level security;
 
@@ -46,12 +60,14 @@ create policy "Publik dapat melihat riwayat PKL"
   using (true);
 
 drop policy if exists "Publik dapat menambahkan riwayat PKL" on public.riwayat_pkl;
-create policy "Publik dapat menambahkan riwayat PKL"
+drop policy if exists "Pengguna terdaftar dapat menambahkan riwayat PKL" on public.riwayat_pkl;
+create policy "Pengguna terdaftar dapat menambahkan riwayat PKL"
   on public.riwayat_pkl
   for insert
-  to anon, authenticated
+  to authenticated
   with check (
-    char_length(trim(nama)) between 2 and 120
+    auth.uid() is not null
+    and char_length(trim(nama)) between 2 and 120
     and char_length(trim(instansi)) between 2 and 150
     and char_length(trim(jenjang)) between 2 and 100
     and char_length(trim(divisi)) between 2 and 100
@@ -60,12 +76,20 @@ create policy "Publik dapat menambahkan riwayat PKL"
     and tahun ~ '^\d{4}$'
   );
 
+drop policy if exists "Admin dapat memperbarui riwayat PKL" on public.riwayat_pkl;
+create policy "Admin dapat memperbarui riwayat PKL"
+  on public.riwayat_pkl
+  for update
+  to authenticated
+  using (public.is_admin())
+  with check (public.is_admin());
+
 drop policy if exists "Admin dapat menghapus riwayat PKL" on public.riwayat_pkl;
 create policy "Admin dapat menghapus riwayat PKL"
   on public.riwayat_pkl
   for delete
   to authenticated
-  using (true);
+  using (public.is_admin());
 
 -- 3. Storage Bucket publik untuk foto bersama penarikan (maks 2 MB, khusus gambar)
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
@@ -91,10 +115,11 @@ create policy "Publik dapat melihat foto penarikan"
   using (bucket_id = 'foto-penarikan');
 
 drop policy if exists "Publik dapat mengunggah foto penarikan" on storage.objects;
-create policy "Publik dapat mengunggah foto penarikan"
+drop policy if exists "Pengguna terdaftar dapat mengunggah foto penarikan" on storage.objects;
+create policy "Pengguna terdaftar dapat mengunggah foto penarikan"
   on storage.objects
   for insert
-  to anon, authenticated
+  to authenticated
   with check (
     bucket_id = 'foto-penarikan'
     and lower(storage.extension(name)) in ('jpg', 'jpeg', 'png', 'webp')
@@ -105,7 +130,7 @@ create policy "Admin dapat menghapus foto penarikan"
   on storage.objects
   for delete
   to authenticated
-  using (bucket_id = 'foto-penarikan');
+  using (bucket_id = 'foto-penarikan' and public.is_admin());
 
 -- 4. Seed data awal (6 alumni realistis dari instansi pendidikan di DIY)
 -- Menggunakan pengecekan agar tidak menduplikasi data jika script dijalankan ulang
@@ -257,8 +282,8 @@ create policy "Admin dapat mengelola divisi"
   on public.divisi
   for all
   to authenticated
-  using (true)
-  with check (char_length(trim(nama)) between 2 and 100);
+  using (public.is_admin())
+  with check (public.is_admin() and char_length(trim(nama)) between 2 and 100);
 
 -- RLS untuk tabel jenjang (kategori sekolah / pendidikan)
 alter table public.jenjang enable row level security;
@@ -275,8 +300,8 @@ create policy "Admin dapat mengelola jenjang"
   on public.jenjang
   for all
   to authenticated
-  using (true)
-  with check (char_length(trim(nama)) between 2 and 100);
+  using (public.is_admin())
+  with check (public.is_admin() and char_length(trim(nama)) between 2 and 100);
 
 -- Seed awal master divisi & jenjang (aman dijalankan berulang)
 insert into public.divisi (nama)
@@ -292,3 +317,48 @@ values
   ('SMK/SMA'),
   ('Mahasiswa')
 on conflict (nama) do nothing;
+
+-- Trigger sinkronisasi otomatis: saat nama divisi/jenjang diubah, perbarui riwayat_pkl terkait
+create or replace function public.sync_riwayat_divisi_on_rename()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if new.nama is distinct from old.nama then
+    update public.riwayat_pkl
+    set divisi = new.nama
+    where divisi = old.nama;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_sync_riwayat_divisi_on_rename on public.divisi;
+create trigger trg_sync_riwayat_divisi_on_rename
+  after update of nama on public.divisi
+  for each row
+  execute function public.sync_riwayat_divisi_on_rename();
+
+create or replace function public.sync_riwayat_jenjang_on_rename()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if new.nama is distinct from old.nama then
+    update public.riwayat_pkl
+    set jenjang = new.nama
+    where jenjang = old.nama;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_sync_riwayat_jenjang_on_rename on public.jenjang;
+create trigger trg_sync_riwayat_jenjang_on_rename
+  after update of nama on public.jenjang
+  for each row
+  execute function public.sync_riwayat_jenjang_on_rename();
