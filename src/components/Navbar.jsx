@@ -27,20 +27,20 @@ export default function Navbar({ adminUser, onLogout }) {
         <Link
           to="/"
           onClick={() => setMobileMenuOpen(false)}
-          className="group flex items-center gap-3 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark"
+          className="group flex min-w-0 items-center gap-2.5 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark sm:gap-3"
         >
           <img
             src="/logo-bkd.png"
             alt="Logo Riwayat PKL BKD DIY"
             width="40"
             height="40"
-            className="h-10 w-10 shrink-0 object-contain transition-transform duration-150 group-hover:scale-[1.04]"
+            className="h-9 w-9 shrink-0 object-contain transition-transform duration-150 group-hover:scale-[1.04] sm:h-10 sm:w-10"
           />
-          <span className="flex flex-col leading-tight">
-            <span className="font-display text-base font-bold tracking-tight text-mint-deep sm:text-lg">
+          <span className="flex min-w-0 flex-col leading-tight">
+            <span className="truncate font-display text-sm font-bold tracking-tight text-mint-deep sm:text-lg">
               Riwayat PKL BKD DIY
             </span>
-            <span className="text-xs font-medium text-slate-600">
+            <span className="hidden truncate text-xs font-medium text-slate-600 sm:block">
               Badan Kepegawaian Daerah DIY
             </span>
           </span>
@@ -58,7 +58,7 @@ export default function Navbar({ adminUser, onLogout }) {
           ))}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           {adminUser && (
             <Link
               to="/admin"
@@ -74,14 +74,15 @@ export default function Navbar({ adminUser, onLogout }) {
             to="/isi-riwayat"
             aria-current={isCreatePage ? 'page' : undefined}
             onClick={() => setMobileMenuOpen(false)}
-            className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold shadow-xs transition-colors active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark ${
+            className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold whitespace-nowrap shadow-xs transition-colors active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark sm:px-4 sm:text-sm ${
               isCreatePage
                 ? 'bg-mint-deep text-sun'
                 : 'bg-sun text-mint-deep hover:bg-sun-hover'
             }`}
           >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            <span>Isi Riwayat PKL</span>
+            <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="sm:hidden">Isi Riwayat</span>
+            <span className="hidden sm:inline">Isi Riwayat PKL</span>
           </Link>
 
           <button

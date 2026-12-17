@@ -372,7 +372,7 @@ export default function AdminDashboardPage({
             id="admin-filter-divisi"
             value={selectedDivisi}
             onChange={(e) => setSelectedDivisi(e.target.value)}
-            className="min-h-11 cursor-pointer rounded-xl border border-mint-light/80 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 focus:border-mint-dark focus:ring-2 focus:ring-mint-light/60 focus:outline-none"
+            className="min-h-11 min-w-0 flex-1 cursor-pointer rounded-xl border border-mint-light/80 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 focus:border-mint-dark focus:ring-2 focus:ring-mint-light/60 focus:outline-none sm:flex-none"
           >
             <option value="Semua">Semua Divisi</option>
             {divisiList.map((divisi) => (
@@ -389,7 +389,7 @@ export default function AdminDashboardPage({
             id="admin-filter-tahun"
             value={selectedTahun}
             onChange={(e) => setSelectedTahun(e.target.value)}
-            className="min-h-11 cursor-pointer rounded-xl border border-mint-light/80 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 focus:border-mint-dark focus:ring-2 focus:ring-mint-light/60 focus:outline-none"
+            className="min-h-11 min-w-0 flex-1 cursor-pointer rounded-xl border border-mint-light/80 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 focus:border-mint-dark focus:ring-2 focus:ring-mint-light/60 focus:outline-none sm:flex-none"
           >
             <option value="Semua">Semua Tahun</option>
             {availableYears.map((tahun) => (
@@ -564,7 +564,7 @@ export default function AdminDashboardPage({
                     </div>
                   </div>
 
-                  <div className="mt-3 flex items-center justify-between border-t border-mint-light/50 pt-3 text-xs text-slate-600">
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-mint-light/50 pt-3 text-xs text-slate-600">
                     <span>
                       {item.periode_label} ({item.durasi_label})
                     </span>

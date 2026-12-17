@@ -426,7 +426,7 @@ export default function CreateRiwayatPage({
             {/* Tanggal Mulai & Tanggal Selesai + Auto-calc durasi */}
             <div>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
+                <div className="min-w-0">
                   <label
                     htmlFor="input-tgl-mulai"
                     className="block text-sm font-semibold text-slate-800"
@@ -451,7 +451,7 @@ export default function CreateRiwayatPage({
                   />
                 </div>
 
-                <div>
+                <div className="min-w-0">
                   <label
                     htmlFor="input-tgl-selesai"
                     className="block text-sm font-semibold text-slate-800"
@@ -566,7 +566,7 @@ export default function CreateRiwayatPage({
                     />
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-                    <p className="truncate text-xs font-medium text-slate-600">
+                    <p className="min-w-0 flex-1 truncate text-xs font-medium text-slate-600">
                       {photoFile?.name}
                     </p>
                     <div className="flex items-center gap-2">

@@ -16,7 +16,7 @@ export default function Toast({ message, onClose, duration = 3500 }) {
     <div
       role="status"
       aria-live="polite"
-      className="fixed right-4 bottom-4 z-50 flex max-w-sm items-center gap-3 rounded-2xl bg-mint-deep px-4 py-3.5 text-sm font-medium text-white shadow-lg animate-slide-up sm:right-6 sm:bottom-6"
+      className="fixed right-4 bottom-4 left-4 z-50 flex max-w-sm items-center gap-3 rounded-2xl bg-mint-deep px-4 py-3.5 text-sm font-medium text-white shadow-lg animate-slide-up sm:right-6 sm:bottom-6 sm:left-auto"
     >
       <CheckCircle2 className="h-5 w-5 shrink-0 text-sun" aria-hidden="true" />
       <span className="leading-snug">{message}</span>

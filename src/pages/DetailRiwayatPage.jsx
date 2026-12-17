@@ -457,7 +457,7 @@ export default function DetailRiwayatPage({
 
               <motion.h1
                 variants={heroItemVariants}
-                className="mt-3 font-display text-3xl leading-[1.12] font-extrabold tracking-tight text-slate-900 sm:text-4xl lg:text-5xl"
+                className="mt-3 wrap-break-word font-display text-3xl leading-[1.12] font-extrabold tracking-tight text-slate-900 sm:text-4xl lg:text-5xl"
               >
                 {alumni.nama}
               </motion.h1>
@@ -631,7 +631,7 @@ export default function DetailRiwayatPage({
                 </h2>
 
                 <blockquote className="mt-5 border-l-4 border-sun pl-5 sm:pl-8">
-                  <p className="font-display text-xl leading-relaxed font-medium text-slate-800 sm:text-2xl lg:text-[1.65rem] lg:leading-normal">
+                  <p className="wrap-break-word font-display text-xl leading-relaxed font-medium text-slate-800 sm:text-2xl lg:text-[1.65rem] lg:leading-normal">
                     &ldquo;{alumni.kesan}&rdquo;
                   </p>
                   <footer className="mt-5 text-sm font-medium text-slate-600">

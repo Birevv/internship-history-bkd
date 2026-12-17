@@ -51,11 +51,11 @@ export default function FilterBar({
 
       {/* Baris 2: Filter Jenjang, Tahun & Indikator Jumlah Hasil */}
       <div className="mt-4 flex flex-col gap-4 border-t border-mint-light/50 pt-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <div
             role="group"
             aria-label="Filter berdasarkan jenjang pendidikan"
-            className="no-scrollbar flex items-center gap-2 overflow-x-auto"
+            className="no-scrollbar flex max-w-full items-center gap-2 overflow-x-auto"
           >
             {jenjangFilters.map((jenjang) => {
               const active = selectedJenjang === jenjang
@@ -77,7 +77,7 @@ export default function FilterBar({
             })}
           </div>
 
-          <div className="relative flex items-center">
+          <div className="relative flex w-full items-center sm:w-auto">
             <label htmlFor="filter-tahun" className="sr-only">
               Filter berdasarkan tahun
             </label>
@@ -89,7 +89,7 @@ export default function FilterBar({
               id="filter-tahun"
               value={selectedTahun}
               onChange={(e) => onSelectTahun(e.target.value)}
-              className="min-h-11 cursor-pointer rounded-xl border border-mint-light/80 bg-white py-2 pr-8 pl-9 text-sm font-medium text-slate-700 transition-colors hover:border-mint-dark focus:border-mint-dark focus:ring-2 focus:ring-mint-light/60 focus:outline-none"
+              className="min-h-11 w-full cursor-pointer rounded-xl border border-mint-light/80 bg-white py-2 pr-8 pl-9 text-sm font-medium text-slate-700 transition-colors hover:border-mint-dark focus:border-mint-dark focus:ring-2 focus:ring-mint-light/60 focus:outline-none sm:w-auto"
             >
               <option value="Semua">Semua Tahun</option>
               {availableYears.map((tahun) => (

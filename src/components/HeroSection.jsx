@@ -55,7 +55,7 @@ export default function HeroSection({
         >
           <motion.h1
             variants={heroItemVariants}
-            className="font-display text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl lg:text-5xl"
+            className="font-display text-[1.75rem] leading-tight font-extrabold tracking-tight text-slate-900 sm:text-4xl lg:text-5xl"
           >
             Jejak &amp; Riwayat PKL/Magang{' '}
             <span className="relative inline-block text-mint-deep">

@@ -30,7 +30,7 @@ export default function Footer({ adminUser, onReplayIntro }) {
             <button
               type="button"
               onClick={onReplayIntro}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 font-medium text-slate-500 transition-colors hover:bg-mint-soft hover:text-mint-deep focus-visible:outline-2 focus-visible:outline-mint-dark"
+              className="inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-md px-2 py-1 font-medium text-slate-500 transition-colors hover:bg-mint-soft hover:text-mint-deep focus-visible:outline-2 focus-visible:outline-mint-dark"
             >
               <PlayCircle className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Putar Intro</span>
@@ -38,7 +38,7 @@ export default function Footer({ adminUser, onReplayIntro }) {
           )}
           <Link
             to={adminUser ? '/admin' : '/admin/login'}
-            className="inline-flex items-center gap-1 rounded-md px-2 py-1 font-medium text-slate-500 transition-colors hover:bg-mint-soft hover:text-mint-deep focus-visible:outline-2 focus-visible:outline-mint-dark"
+            className="inline-flex min-h-9 items-center gap-1 rounded-md px-2 py-1 font-medium text-slate-500 transition-colors hover:bg-mint-soft hover:text-mint-deep focus-visible:outline-2 focus-visible:outline-mint-dark"
           >
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{adminUser ? 'Dashboard Admin' : 'Admin BKD'}</span>

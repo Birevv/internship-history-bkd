@@ -348,7 +348,7 @@ export default function WelcomeIntro({ onComplete }) {
         transition: { duration: duration(0.5), ease: EDITORIAL_EASE },
       }}
       transition={{ duration: duration(0.45), ease: EDITORIAL_EASE }}
-      className="fixed inset-0 z-70 flex flex-col justify-between overflow-hidden bg-linear-to-br from-[#FBFDFB] via-mint-soft to-[#E2F0E8] px-5 py-6 text-slate-800 sm:px-10 sm:py-8"
+      className="fixed inset-0 z-70 flex min-h-dvh flex-col justify-between overflow-x-hidden overflow-y-auto bg-linear-to-br from-[#FBFDFB] via-mint-soft to-[#E2F0E8] px-5 py-6 text-slate-800 sm:px-10 sm:py-8"
     >
       {/* Bingkai garis tipis ala arsip budaya */}
       <div
@@ -364,7 +364,7 @@ export default function WelcomeIntro({ onComplete }) {
         transition={{ duration: duration(0.4), ease: EDITORIAL_EASE }}
         className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden text-mint-deep"
       >
-        <div className="h-85 w-85 opacity-[0.16] sm:h-120 sm:w-120 sm:opacity-[0.2] lg:h-145 lg:w-145">
+        <div className="h-64 w-64 opacity-[0.14] sm:h-120 sm:w-120 sm:opacity-[0.2] lg:h-145 lg:w-145">
           <AnimatePresence mode="wait">
             <motion.div
               key={activeOrnament.id}
@@ -407,7 +407,7 @@ export default function WelcomeIntro({ onComplete }) {
       <motion.div
         exit={{ opacity: 0, y: -14 }}
         transition={{ duration: duration(0.35), ease: EDITORIAL_EASE }}
-        className="relative z-10 mx-auto flex max-w-2xl flex-col items-center text-center"
+        className="relative z-10 mx-auto my-auto flex max-w-2xl flex-col items-center py-6 text-center"
       >
         {/* 2. Logo Resmi BKD DIY */}
         <motion.img
