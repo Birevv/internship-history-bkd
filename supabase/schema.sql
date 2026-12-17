@@ -1,0 +1,209 @@
+-- =============================================================================
+-- Schema Database & Storage: Riwayat PKL & Magang — BKD DIY
+-- Jalankan file ini di Supabase SQL Editor (https://supabase.com/dashboard)
+-- =============================================================================
+
+-- 1. Tabel utama riwayat_pkl
+create table if not exists public.riwayat_pkl (
+  id uuid primary key default gen_random_uuid(),
+  nama text not null,
+  instansi text not null,
+  jenjang text not null,
+  divisi text not null,
+  tgl_mulai date not null,
+  tgl_selesai date not null,
+  periode_label text not null,
+  durasi_label text not null,
+  tahun text not null,
+  kesan text not null,
+  foto_url text,
+  created_at timestamptz not null default now(),
+
+  constraint riwayat_pkl_nama_length check (char_length(trim(nama)) between 2 and 120),
+  constraint riwayat_pkl_instansi_length check (char_length(trim(instansi)) between 2 and 150),
+  constraint riwayat_pkl_jenjang_valid check (jenjang in ('SMK/SMA', 'Mahasiswa')),
+  constraint riwayat_pkl_divisi_valid check (
+    divisi in ('IT/Pranata Komputer', 'Kepegawaian', 'Umum', 'Keuangan')
+  ),
+  constraint riwayat_pkl_date_order check (tgl_selesai >= tgl_mulai),
+  constraint riwayat_pkl_periode_not_empty check (char_length(trim(periode_label)) > 0),
+  constraint riwayat_pkl_durasi_not_empty check (char_length(trim(durasi_label)) > 0),
+  constraint riwayat_pkl_tahun_format check (tahun ~ '^\d{4}$'),
+  constraint riwayat_pkl_kesan_length check (char_length(trim(kesan)) between 5 and 400)
+);
+
+-- Index untuk mempercepat pengurutan terbaru & filter tahun/divisi
+create index if not exists idx_riwayat_pkl_created_at on public.riwayat_pkl (created_at desc);
+create index if not exists idx_riwayat_pkl_tahun on public.riwayat_pkl (tahun);
+create index if not exists idx_riwayat_pkl_divisi on public.riwayat_pkl (divisi);
+
+-- 2. Row Level Security (RLS) untuk tabel riwayat_pkl
+alter table public.riwayat_pkl enable row level security;
+
+drop policy if exists "Publik dapat melihat riwayat PKL" on public.riwayat_pkl;
+create policy "Publik dapat melihat riwayat PKL"
+  on public.riwayat_pkl
+  for select
+  to anon, authenticated
+  using (true);
+
+drop policy if exists "Publik dapat menambahkan riwayat PKL" on public.riwayat_pkl;
+create policy "Publik dapat menambahkan riwayat PKL"
+  on public.riwayat_pkl
+  for insert
+  to anon, authenticated
+  with check (
+    char_length(trim(nama)) between 2 and 120
+    and char_length(trim(instansi)) between 2 and 150
+    and jenjang in ('SMK/SMA', 'Mahasiswa')
+    and divisi in ('IT/Pranata Komputer', 'Kepegawaian', 'Umum', 'Keuangan')
+    and tgl_selesai >= tgl_mulai
+    and char_length(trim(kesan)) between 5 and 400
+    and tahun ~ '^\d{4}$'
+  );
+
+-- 3. Storage Bucket publik untuk foto bersama penarikan (maks 2 MB, khusus gambar)
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'foto-penarikan',
+  'foto-penarikan',
+  true,
+  2097152,
+  array['image/jpeg', 'image/png', 'image/webp']
+)
+on conflict (id) do update
+set
+  public = excluded.public,
+  file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+-- Policy Storage untuk bucket foto-penarikan
+drop policy if exists "Publik dapat melihat foto penarikan" on storage.objects;
+create policy "Publik dapat melihat foto penarikan"
+  on storage.objects
+  for select
+  to anon, authenticated
+  using (bucket_id = 'foto-penarikan');
+
+drop policy if exists "Publik dapat mengunggah foto penarikan" on storage.objects;
+create policy "Publik dapat mengunggah foto penarikan"
+  on storage.objects
+  for insert
+  to anon, authenticated
+  with check (
+    bucket_id = 'foto-penarikan'
+    and lower(storage.extension(name)) in ('jpg', 'jpeg', 'png', 'webp')
+  );
+
+-- 4. Seed data awal (6 alumni realistis dari instansi pendidikan di DIY)
+-- Menggunakan pengecekan agar tidak menduplikasi data jika script dijalankan ulang
+insert into public.riwayat_pkl (
+  nama,
+  instansi,
+  jenjang,
+  divisi,
+  tgl_mulai,
+  tgl_selesai,
+  periode_label,
+  durasi_label,
+  tahun,
+  kesan,
+  foto_url
+)
+select *
+from (
+  values
+    (
+      'Raka Pratama Wijaya',
+      'SMKN 1 Bantul',
+      'SMK/SMA',
+      'IT/Pranata Komputer',
+      date '2026-01-05',
+      date '2026-03-31',
+      'Jan - Mar 2026',
+      '2 Bulan 26 Hari',
+      '2026',
+      'Pengalaman PKL di Bidang IT BKD DIY sangat berkesan. Pembimbing sabar mengajarkan pengelolaan sistem kepegawaian, jaringan lokal, hingga praktik pengembangan aplikasi web yang rapi.',
+      'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1200&q=80'
+    ),
+    (
+      'Nadia Kusuma Putri',
+      'Universitas Gadjah Mada',
+      'Mahasiswa',
+      'Kepegawaian',
+      date '2026-01-12',
+      date '2026-03-12',
+      'Jan - Mar 2026',
+      '2 Bulan',
+      '2026',
+      'Magang di divisi Kepegawaian membuka wawasan saya tentang tata kelola ASN daerah, digitalisasi arsip kepegawaian, serta pelayanan publik yang disiplin dan ramah.',
+      'https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1200&q=80'
+    ),
+    (
+      'Dimas Arya Nugroho',
+      'Universitas Negeri Yogyakarta',
+      'Mahasiswa',
+      'IT/Pranata Komputer',
+      date '2025-09-01',
+      date '2025-12-01',
+      'Sep - Des 2025',
+      '3 Bulan',
+      '2025',
+      'Lingkungan kerja sangat suportif bagi mahasiswa magang. Saya mendapat kesempatan membantu dokumentasi sistem informasi internal dan belajar alur kerja tim teknis pemerintahan.',
+      'https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&fit=crop&w=1200&q=80'
+    ),
+    (
+      'Siti Rahmawati',
+      'SMKN 2 Yogyakarta',
+      'SMK/SMA',
+      'Keuangan',
+      date '2025-07-01',
+      date '2025-09-30',
+      'Jul - Sep 2025',
+      '2 Bulan 29 Hari',
+      '2025',
+      'Banyak ilmu praktis tentang administrasi keuangan instansi pemerintah, pencatatan dokumen SPJ, dan ketelitian verifikasi berkas. Terima kasih untuk seluruh staf Keuangan BKD DIY.',
+      'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=1200&q=80'
+    ),
+    (
+      'Bagas Mahendra',
+      'UPN Veteran Yogyakarta',
+      'Mahasiswa',
+      'Umum',
+      date '2025-08-04',
+      date '2025-10-18',
+      'Agu - Okt 2025',
+      '2 Bulan 14 Hari',
+      '2025',
+      'Di bagian Umum saya belajar manajemen persuratan dinas, koordinasi kegiatan kantor, dan komunikasi profesional lintas bidang. Suasana kerja kekeluargaan membuat betah belajar.',
+      'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=1200&q=80'
+    ),
+    (
+      'Aulia Zahra Maharani',
+      'SMKN 1 Depok Sleman',
+      'SMK/SMA',
+      'Kepegawaian',
+      date '2024-10-01',
+      date '2024-12-31',
+      'Okt - Des 2024',
+      '2 Bulan 30 Hari',
+      '2024',
+      'PKL pertama yang penuh pengalaman berharga. Kami dilatih disiplin waktu, kerapian pengarsipan data kepegawaian, serta kerja sama tim yang sangat bermanfaat sebagai bekal dunia kerja.',
+      'https://images.unsplash.com/photo-1521737604893-d14cc237f11d?auto=format&fit=crop&w=1200&q=80'
+    )
+) as seed(
+  nama,
+  instansi,
+  jenjang,
+  divisi,
+  tgl_mulai,
+  tgl_selesai,
+  periode_label,
+  durasi_label,
+  tahun,
+  kesan,
+  foto_url
+)
+where not exists (
+  select 1 from public.riwayat_pkl limit 1
+);
