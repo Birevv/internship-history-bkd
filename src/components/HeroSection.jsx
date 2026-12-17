@@ -1,42 +1,15 @@
 import { useRef } from 'react'
 import { motion } from 'motion/react'
-import { Building2, Layers, Search, Users, X } from 'lucide-react'
+import { Search, X } from 'lucide-react'
 import {
   EDITORIAL_EASE,
   heroContainerVariants,
   heroItemVariants,
-  staggerGridVariants,
 } from '../utils/motion'
 import YogyaBackgroundAccent from './YogyaBackgroundAccent'
 
-export default function HeroSection({
-  searchQuery,
-  onSearchChange,
-  stats,
-  loading,
-}) {
+export default function HeroSection({ searchQuery, onSearchChange }) {
   const heroRef = useRef(null)
-
-  const statItems = [
-    {
-      label: 'Total Alumni PKL',
-      value: stats.totalAlumni,
-      unit: 'Peserta tercatat',
-      icon: Users,
-    },
-    {
-      label: 'Sekolah / Kampus Mitra',
-      value: stats.totalInstansi,
-      unit: 'Instansi pendidikan',
-      icon: Building2,
-    },
-    {
-      label: 'Divisi Aktif',
-      value: stats.totalDivisi,
-      unit: 'Bidang penempatan',
-      icon: Layers,
-    },
-  ]
 
   return (
     <section
@@ -46,7 +19,7 @@ export default function HeroSection({
     >
       <YogyaBackgroundAccent containerRef={heroRef} />
 
-      <div className="relative z-10 mx-auto max-w-6xl px-4 pt-10 pb-12 sm:px-6 sm:pt-14 sm:pb-16 lg:px-8">
+      <div className="relative z-10 mx-auto max-w-6xl px-4 pt-12 pb-16 sm:px-6 sm:pt-16 sm:pb-20 lg:px-8 lg:pt-20 lg:pb-24">
         <motion.div
           variants={heroContainerVariants}
           initial="hidden"
@@ -109,45 +82,6 @@ export default function HeroSection({
               )}
             </div>
           </motion.div>
-        </motion.div>
-
-        <motion.div
-          id="statistik"
-          variants={staggerGridVariants}
-          initial="hidden"
-          animate="visible"
-          className="mt-10 grid scroll-mt-24 grid-cols-1 gap-4 sm:grid-cols-3"
-        >
-          {statItems.map((item) => {
-            const Icon = item.icon
-            return (
-              <motion.div
-                key={item.label}
-                variants={heroItemVariants}
-                className="flex items-center gap-4 rounded-2xl border border-mint-light/70 bg-white p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-mint-medium hover:shadow-sm"
-              >
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-mint-soft text-mint-dark">
-                  <Icon className="h-6 w-6" aria-hidden="true" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-                    {item.label}
-                  </p>
-                  {loading ? (
-                    <div
-                      className="mt-1.5 h-7 w-14 animate-pulse rounded-md bg-mint-soft"
-                      aria-label="Memuat statistik"
-                    />
-                  ) : (
-                    <p className="mt-0.5 font-display text-2xl font-extrabold text-mint-deep tabular-nums">
-                      {item.value}
-                    </p>
-                  )}
-                  <p className="text-xs text-slate-500">{item.unit}</p>
-                </div>
-              </motion.div>
-            )
-          })}
         </motion.div>
       </div>
     </section>

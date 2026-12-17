@@ -26,6 +26,7 @@ import HomePage from './pages/HomePage'
 
 const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage'))
 const AdminLoginPage = lazy(() => import('./pages/AdminLoginPage'))
+const BukuRiwayatPage = lazy(() => import('./pages/BukuRiwayatPage'))
 const CreateRiwayatPage = lazy(() => import('./pages/CreateRiwayatPage'))
 const DetailRiwayatPage = lazy(() => import('./pages/DetailRiwayatPage'))
 const WelcomeIntro = lazy(() => import('./components/WelcomeIntro'))
@@ -272,6 +273,20 @@ function App() {
                       riwayatList={riwayatList}
                       divisiOptions={divisiOptions}
                       jenjangOptions={jenjangOptions}
+                      loading={loading}
+                      error={error}
+                      onRetry={loadRiwayat}
+                    />
+                  </PageTransition>
+                }
+              />
+              <Route
+                path="/buku-riwayat"
+                element={
+                  <PageTransition>
+                    <BukuRiwayatPage
+                      riwayatList={riwayatList}
+                      divisiOptions={divisiOptions}
                       loading={loading}
                       error={error}
                       onRetry={loadRiwayat}

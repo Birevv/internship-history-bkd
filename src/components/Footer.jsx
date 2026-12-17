@@ -3,7 +3,7 @@ import { MapPin, PlayCircle, ShieldCheck } from 'lucide-react'
 
 export default function Footer({ adminUser, onReplayIntro }) {
   return (
-    <footer className="mt-auto border-t border-mint-light/70 bg-white">
+    <footer className="mt-auto border-t border-mint-light/70 bg-white print:hidden">
       <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
         <div className="flex items-start gap-3">
           <img

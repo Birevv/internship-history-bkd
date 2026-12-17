@@ -7,7 +7,7 @@ import { EDITORIAL_EASE } from '../utils/motion'
 const NAV_LINKS = [
   { label: 'Beranda', to: '/#beranda' },
   { label: 'Galeri Alumni', to: '/#galeri' },
-  { label: 'Statistik', to: '/#statistik' },
+  { label: 'Buku Riwayat', to: '/buku-riwayat' },
 ]
 
 export default function Navbar({ adminUser, onLogout }) {
@@ -21,7 +21,7 @@ export default function Navbar({ adminUser, onLogout }) {
       initial={{ opacity: 0, y: -6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.28, ease: EDITORIAL_EASE }}
-      className="sticky top-0 z-40 border-b border-mint-light/30 bg-white/85 backdrop-blur-md"
+      className="sticky top-0 z-40 border-b border-mint-light/30 bg-white/85 backdrop-blur-md print:hidden"
     >
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
         <Link
@@ -37,11 +37,11 @@ export default function Navbar({ adminUser, onLogout }) {
             className="h-9 w-9 shrink-0 object-contain transition-transform duration-150 group-hover:scale-[1.04] sm:h-10 sm:w-10"
           />
           <span className="flex min-w-0 flex-col leading-tight">
-            <span className="truncate font-display text-sm font-bold tracking-tight text-mint-deep sm:text-lg">
-              Riwayat PKL BKD DIY
+            <span className="truncate font-display text-base font-bold tracking-tight text-mint-deep sm:text-lg">
+              BKD DIY
             </span>
             <span className="hidden truncate text-xs font-medium text-slate-600 sm:block">
-              Badan Kepegawaian Daerah DIY
+              Badan Kepegawaian Daerah
             </span>
           </span>
         </Link>

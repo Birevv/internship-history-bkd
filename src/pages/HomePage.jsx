@@ -30,23 +30,6 @@ export default function HomePage({
     }
   }, [location.hash])
 
-  const stats = useMemo(() => {
-    const uniqueInstansi = new Set(
-      riwayatList
-        .map((item) => item.instansi?.trim().toLowerCase())
-        .filter(Boolean),
-    )
-    const uniqueDivisi = new Set(
-      riwayatList.map((item) => item.divisi?.trim()).filter(Boolean),
-    )
-
-    return {
-      totalAlumni: riwayatList.length,
-      totalInstansi: uniqueInstansi.size,
-      totalDivisi: uniqueDivisi.size,
-    }
-  }, [riwayatList])
-
   const availableYears = useMemo(() => {
     const years = Array.from(
       new Set(riwayatList.map((item) => item.tahun).filter(Boolean)),
@@ -103,8 +86,6 @@ export default function HomePage({
       <HeroSection
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
-        stats={stats}
-        loading={loading}
       />
 
       <section

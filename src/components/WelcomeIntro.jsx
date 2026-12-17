@@ -350,21 +350,68 @@ export default function WelcomeIntro({ onComplete }) {
       transition={{ duration: duration(0.45), ease: EDITORIAL_EASE }}
       className="fixed inset-0 z-70 flex min-h-dvh flex-col justify-between overflow-x-hidden overflow-y-auto bg-linear-to-br from-[#FBFDFB] via-mint-soft to-[#E2F0E8] px-5 py-6 text-slate-800 sm:px-10 sm:py-8"
     >
-      {/* Bingkai garis tipis ala arsip budaya */}
+      {/* Layer 1: Latar penuh ilustrasi Wayang Kulit, Gunungan, Tugu Jogja & Batik Mega Mendung */}
+      <motion.div
+        aria-hidden="true"
+        initial={prefersReducedMotion ? undefined : { opacity: 0, scale: 1.05 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: 1.03 }}
+        transition={{ duration: duration(1.1), ease: EDITORIAL_EASE }}
+        className="pointer-events-none fixed inset-0 overflow-hidden select-none"
+      >
+        <img
+          src="/hero-jogja-bg.jpg"
+          alt=""
+          width="1600"
+          height="900"
+          decoding="async"
+          className="h-full w-full object-cover object-center opacity-55 sm:opacity-70 lg:opacity-80"
+        />
+        {/* Halo lembut di tengah agar logo, judul & tombol CTA tetap tajam */}
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(circle at center, rgba(251, 253, 251, 0.88) 0%, rgba(235, 245, 240, 0.56) 44%, rgba(226, 240, 232, 0.16) 100%)',
+          }}
+        />
+      </motion.div>
+
+      {/* Layer 2: Bingkai garis ganda & aksen sudut ala arsip Keraton Yogyakarta */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-3 rounded-2xl border border-mint-light/55 sm:inset-6"
-      />
+        className="pointer-events-none fixed inset-3 rounded-2xl border border-mint-dark/25 sm:inset-6"
+      >
+        <div className="absolute inset-1.5 rounded-xl border border-mint-light/55" />
+        {/* 4 ornamen sudut emas-hijau */}
+        {[
+          'top-2 left-2',
+          'top-2 right-2 rotate-90',
+          'bottom-2 right-2 rotate-180',
+          'bottom-2 left-2 -rotate-90',
+        ].map((pos) => (
+          <svg
+            key={pos}
+            viewBox="0 0 28 28"
+            fill="none"
+            className={`absolute h-5 w-5 text-mint-deep/55 sm:h-7 sm:w-7 ${pos}`}
+          >
+            <path d="M2 18V2H18" stroke="currentColor" strokeWidth="1.6" />
+            <path d="M6 13V6H13" stroke="#FFD54F" strokeWidth="1.4" />
+            <circle cx="6" cy="6" r="1.8" fill="#FFD54F" />
+          </svg>
+        ))}
+      </div>
 
-      {/* Ornamen latar belakang bergantian dengan parallax halus desktop */}
+      {/* Layer 3: Ornamen centerpiece bergantian dengan parallax halus desktop */}
       <motion.div
         aria-hidden="true"
         style={prefersReducedMotion ? undefined : { x: smoothX, y: smoothY }}
         exit={{ opacity: 0, scale: 0.96 }}
         transition={{ duration: duration(0.4), ease: EDITORIAL_EASE }}
-        className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden text-mint-deep"
+        className="pointer-events-none fixed inset-0 flex items-center justify-center overflow-hidden text-mint-deep"
       >
-        <div className="h-64 w-64 opacity-[0.14] sm:h-120 sm:w-120 sm:opacity-[0.2] lg:h-145 lg:w-145">
+        <div className="h-64 w-64 opacity-[0.14] sm:h-120 sm:w-120 sm:opacity-[0.18] lg:h-145 lg:w-145">
           <AnimatePresence mode="wait">
             <motion.div
               key={activeOrnament.id}
@@ -409,17 +456,21 @@ export default function WelcomeIntro({ onComplete }) {
         transition={{ duration: duration(0.35), ease: EDITORIAL_EASE }}
         className="relative z-10 mx-auto my-auto flex max-w-2xl flex-col items-center py-6 text-center"
       >
-        {/* 2. Logo Resmi BKD DIY */}
-        <motion.img
-          src="/logo-bkd.png"
-          alt="Logo BKD DIY"
-          width="72"
-          height="72"
+        {/* 2. Logo Resmi BKD DIY dengan latar hijau aksen institusi */}
+        <motion.div
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: duration(0.6), delay: delay(0.25), ease: EDITORIAL_EASE }}
-          className="h-16 w-16 object-contain sm:h-20 sm:w-20"
-        />
+          className="flex h-20 w-20 items-center justify-center rounded-2xl border border-sun/40 bg-linear-to-br from-mint-dark to-mint-deep p-3 shadow-md ring-4 ring-mint-light/45 sm:h-24 sm:w-24 sm:p-3.5"
+        >
+          <img
+            src="/logo-bkd.png"
+            alt="Logo BKD DIY"
+            width="72"
+            height="72"
+            className="h-full w-full object-contain"
+          />
+        </motion.div>
 
         {/* 5. Label Instansi */}
         <motion.p
