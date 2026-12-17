@@ -1,0 +1,146 @@
+import { createClient } from '@supabase/supabase-js'
+
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim()
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim()
+
+export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey)
+
+export const supabase = isSupabaseConfigured
+  ? createClient(supabaseUrl, supabaseAnonKey)
+  : null
+
+export const RIWAYAT_TABLE = 'riwayat_pkl'
+export const STORAGE_BUCKET = 'foto-penarikan'
+export const MAX_PHOTO_SIZE_BYTES = 2 * 1024 * 1024 // 2 MB
+export const ALLOWED_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+
+export const DIVISI_OPTIONS = [
+  'IT/Pranata Komputer',
+  'Kepegawaian',
+  'Umum',
+  'Keuangan',
+]
+
+export const JENJANG_OPTIONS = ['SMK/SMA', 'Mahasiswa']
+
+export const FALLBACK_PHOTO_URL =
+  'data:image/svg+xml;charset=UTF-8,' +
+  encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675">
+      <defs>
+        <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#EBF5F0"/>
+          <stop offset="100%" stop-color="#A7D7C5"/>
+        </linearGradient>
+      </defs>
+      <rect width="1200" height="675" fill="url(#g)"/>
+      <circle cx="600" cy="275" r="76" fill="#2E7D32" fill-opacity="0.14"/>
+      <path d="M555 275l45-24 45 24-45 24-45-24zm14 15v26c0 12 14 20 31 20s31-8 31-20v-26l-31 16-31-16z" fill="#1B5E20"/>
+      <text x="600" y="405" text-anchor="middle" font-family="Plus Jakarta Sans, Inter, sans-serif" font-size="30" font-weight="700" fill="#1B5E20">
+        Dokumentasi PKL &amp; Magang BKD DIY
+      </text>
+      <text x="600" y="445" text-anchor="middle" font-family="Inter, sans-serif" font-size="18" fill="#2E7D32">
+        Badan Kepegawaian Daerah Daerah Istimewa Yogyakarta
+      </text>
+    </svg>`,
+  )
+
+function assertSupabaseClient() {
+  if (!supabase) {
+    throw new Error(
+      'Konfigurasi Supabase belum tersedia. Pastikan VITE_SUPABASE_URL dan VITE_SUPABASE_ANON_KEY sudah diisi pada file .env.',
+    )
+  }
+  return supabase
+}
+
+function getFileExtension(file) {
+  const mimeToExt = {
+    'image/jpeg': 'jpg',
+    'image/png': 'png',
+    'image/webp': 'webp',
+  }
+  if (mimeToExt[file.type]) {
+    return mimeToExt[file.type]
+  }
+  const parts = file.name.split('.')
+  return parts.length > 1 ? parts.pop().toLowerCase() : 'jpg'
+}
+
+export function validatePhotoFile(file) {
+  if (!file) {
+    return { valid: true, error: '' }
+  }
+  if (!ALLOWED_PHOTO_TYPES.includes(file.type)) {
+    return {
+      valid: false,
+      error: 'Format foto harus JPG, PNG, atau WebP.',
+    }
+  }
+  if (file.size > MAX_PHOTO_SIZE_BYTES) {
+    return {
+      valid: false,
+      error: 'Ukuran foto maksimal 2 MB.',
+    }
+  }
+  return { valid: true, error: '' }
+}
+
+export async function fetchRiwayatPkl() {
+  const client = assertSupabaseClient()
+  const { data, error } = await client
+    .from(RIWAYAT_TABLE)
+    .select('*')
+    .order('created_at', { ascending: false })
+
+  if (error) {
+    throw new Error(`Gagal memuat data riwayat PKL: ${error.message}`)
+  }
+
+  return data ?? []
+}
+
+export async function uploadFotoPenarikan(file) {
+  const validation = validatePhotoFile(file)
+  if (!validation.valid) {
+    throw new Error(validation.error)
+  }
+
+  const client = assertSupabaseClient()
+  const ext = getFileExtension(file)
+  const uniqueId =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
+  const filePath = `penarikan/${uniqueId}.${ext}`
+
+  const { error: uploadError } = await client.storage
+    .from(STORAGE_BUCKET)
+    .upload(filePath, file, {
+      cacheControl: '3600',
+      contentType: file.type,
+      upsert: false,
+    })
+
+  if (uploadError) {
+    throw new Error(`Gagal mengunggah foto penarikan: ${uploadError.message}`)
+  }
+
+  const { data } = client.storage.from(STORAGE_BUCKET).getPublicUrl(filePath)
+  return data.publicUrl
+}
+
+export async function createRiwayatPkl(payload) {
+  const client = assertSupabaseClient()
+  const { data, error } = await client
+    .from(RIWAYAT_TABLE)
+    .insert([payload])
+    .select()
+    .single()
+
+  if (error) {
+    throw new Error(`Gagal menyimpan riwayat PKL: ${error.message}`)
+  }
+
+  return data
+}
