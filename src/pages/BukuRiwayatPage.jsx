@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import {
   AlertCircle,
-  BookOpen,
   ChevronLeft,
   ChevronRight,
   List,
@@ -18,7 +17,6 @@ import { KawungTopStrip } from '../components/book/BookOrnaments'
 import BookPrintView from '../components/book/BookPrintView'
 import { BookPrefacePage, BookTocPage } from '../components/book/BookTocPage'
 import LightboxModal from '../components/LightboxModal'
-import { DIVISI_OPTIONS } from '../lib/supabase'
 import { EDITORIAL_EASE } from '../utils/motion'
 
 const CURRENT_YEAR = String(new Date().getFullYear())
@@ -26,7 +24,6 @@ const BOOK_OPEN_EASE = [0.22, 1, 0.36, 1]
 
 export default function BukuRiwayatPage({
   riwayatList,
-  divisiOptions = DIVISI_OPTIONS,
   loading,
   error,
   onRetry,
@@ -36,8 +33,6 @@ export default function BukuRiwayatPage({
   const [isDesktop, setIsDesktop] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 1024 : true,
   )
-  const [selectedDivisi, setSelectedDivisi] = useState('Semua')
-  const [selectedTahun, setSelectedTahun] = useState('Semua')
   const [currentIndex, setCurrentIndex] = useState(0)
   const [direction, setDirection] = useState(1)
   const [flipSeq, setFlipSeq] = useState(0)
@@ -55,24 +50,7 @@ export default function BukuRiwayatPage({
     return () => mq.removeEventListener('change', sync)
   }, [])
 
-  const availableYears = useMemo(() => {
-    const years = Array.from(
-      new Set(riwayatList.map((item) => item.tahun).filter(Boolean)),
-    )
-    return years.sort((a, b) => Number(b) - Number(a))
-  }, [riwayatList])
-
-  const filteredItems = useMemo(() => {
-    return riwayatList.filter((item) => {
-      if (selectedDivisi !== 'Semua' && item.divisi !== selectedDivisi) {
-        return false
-      }
-      if (selectedTahun !== 'Semua' && item.tahun !== selectedTahun) {
-        return false
-      }
-      return true
-    })
-  }, [riwayatList, selectedDivisi, selectedTahun])
+  const filteredItems = riwayatList
 
   const yearRangeLabel = useMemo(() => {
     const years = Array.from(
@@ -269,88 +247,9 @@ export default function BukuRiwayatPage({
 
   return (
     <>
-      <section className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8 print:hidden">
-        {/* Toolbar Buku Digital */}
-        <div className="flex flex-col gap-4 rounded-2xl border border-mint-light/70 bg-white p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-mint-deep text-sun">
-              <BookOpen className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div className="min-w-0">
-              <h1 className="font-display text-lg font-extrabold tracking-tight text-mint-deep sm:text-xl">
-                Buku Riwayat PKL &amp; Magang
-              </h1>
-              <p className="text-xs text-slate-600">
-                2 halaman per alumni (kiri deskripsi, kanan foto) &middot;
-                Gunakan panah atau geser untuk membalik halaman
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <label htmlFor="book-filter-divisi" className="sr-only">
-              Filter divisi buku
-            </label>
-            <select
-              id="book-filter-divisi"
-              value={selectedDivisi}
-              onChange={(e) => {
-                setSelectedDivisi(e.target.value)
-                setCurrentIndex(0)
-              }}
-              className="min-h-10 min-w-0 flex-1 cursor-pointer rounded-xl border border-mint-light/80 bg-surface px-3 py-1.5 text-xs font-semibold text-slate-700 focus:border-mint-dark focus:bg-white focus:outline-none sm:flex-none sm:text-sm"
-            >
-              <option value="Semua">Semua Divisi</option>
-              {divisiOptions.map((divisi) => (
-                <option key={divisi} value={divisi}>
-                  {divisi}
-                </option>
-              ))}
-            </select>
-
-            <label htmlFor="book-filter-tahun" className="sr-only">
-              Filter tahun buku
-            </label>
-            <select
-              id="book-filter-tahun"
-              value={selectedTahun}
-              onChange={(e) => {
-                setSelectedTahun(e.target.value)
-                setCurrentIndex(0)
-              }}
-              className="min-h-10 min-w-0 flex-1 cursor-pointer rounded-xl border border-mint-light/80 bg-surface px-3 py-1.5 text-xs font-semibold text-slate-700 focus:border-mint-dark focus:bg-white focus:outline-none sm:flex-none sm:text-sm"
-            >
-              <option value="Semua">Semua Tahun</option>
-              {availableYears.map((tahun) => (
-                <option key={tahun} value={tahun}>
-                  Tahun {tahun}
-                </option>
-              ))}
-            </select>
-
-            <button
-              type="button"
-              onClick={() => goToIndex(1)}
-              className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-mint-light bg-white px-3 py-1.5 text-xs font-semibold text-mint-deep transition-colors hover:bg-mint-soft focus-visible:outline-2 focus-visible:outline-mint-dark sm:text-sm"
-            >
-              <List className="h-4 w-4" aria-hidden="true" />
-              <span>Daftar Isi</span>
-            </button>
-
-            <button
-              type="button"
-              disabled={loading || filteredItems.length === 0}
-              onClick={() => window.print()}
-              className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-mint-dark px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-mint-deep disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-mint-dark sm:text-sm"
-            >
-              <Printer className="h-4 w-4" aria-hidden="true" />
-              <span>Cetak / PDF</span>
-            </button>
-          </div>
-        </div>
-
+      <section className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8 print:hidden">
         {/* Panggung Buku 3D */}
-        <div className="mt-6">
+        <div>
           {loading ? (
             <div className="flex min-h-[480px] flex-col items-center justify-center rounded-2xl border border-mint-light/70 bg-white p-10 text-center">
               <Loader2
@@ -698,10 +597,33 @@ export default function BukuRiwayatPage({
                 </button>
               </div>
 
-              <div className="mt-4 text-center">
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-4 text-xs font-semibold">
+                <button
+                  type="button"
+                  onClick={() => goToIndex(1)}
+                  className="inline-flex cursor-pointer items-center gap-1.5 text-mint-dark transition-colors hover:text-mint-deep"
+                >
+                  <List className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Daftar Isi</span>
+                </button>
+                <span aria-hidden="true" className="text-mint-light">
+                  &bull;
+                </span>
+                <button
+                  type="button"
+                  disabled={loading || filteredItems.length === 0}
+                  onClick={() => window.print()}
+                  className="inline-flex cursor-pointer items-center gap-1.5 text-mint-dark transition-colors hover:text-mint-deep disabled:cursor-not-allowed disabled:opacity-45"
+                >
+                  <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Cetak / Simpan PDF</span>
+                </button>
+                <span aria-hidden="true" className="text-mint-light">
+                  &bull;
+                </span>
                 <Link
                   to="/#galeri"
-                  className="text-xs font-semibold text-mint-dark hover:text-mint-deep hover:underline"
+                  className="text-mint-dark transition-colors hover:text-mint-deep hover:underline"
                 >
                   Lihat dalam mode Galeri Grid
                 </Link>

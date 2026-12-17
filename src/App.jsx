@@ -286,7 +286,6 @@ function App() {
                   <PageTransition>
                     <BukuRiwayatPage
                       riwayatList={riwayatList}
-                      divisiOptions={divisiOptions}
                       loading={loading}
                       error={error}
                       onRetry={loadRiwayat}
