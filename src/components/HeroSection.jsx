@@ -1,4 +1,5 @@
 import { Building2, Layers, Search, Users, X } from 'lucide-react'
+import YogyaBackgroundAccent from './YogyaBackgroundAccent'
 
 export default function HeroSection({
   searchQuery,
@@ -30,19 +31,13 @@ export default function HeroSection({
   return (
     <section
       id="beranda"
-      className="scroll-mt-24 border-b border-mint-light/70 bg-gradient-to-b from-mint-soft/80 via-surface to-surface"
+      className="relative scroll-mt-24 overflow-hidden border-b border-mint-light/70 bg-gradient-to-b from-mint-soft/80 via-surface to-surface"
     >
-      <div className="mx-auto max-w-6xl px-4 pt-10 pb-12 sm:px-6 sm:pt-14 sm:pb-16 lg:px-8">
-        <div className="mx-auto max-w-3xl text-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-mint-light bg-white px-3.5 py-1.5 text-xs font-semibold text-mint-deep">
-            <span
-              className="h-2 w-2 rounded-full bg-sun animate-pulse motion-reduce:animate-none"
-              aria-hidden="true"
-            />
-            <span>Dokumentasi Alumni Siswa &amp; Mahasiswa</span>
-          </div>
+      <YogyaBackgroundAccent />
 
-          <h1 className="mt-5 font-display text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl lg:text-5xl">
+      <div className="relative z-10 mx-auto max-w-6xl px-4 pt-10 pb-12 sm:px-6 sm:pt-14 sm:pb-16 lg:px-8">
+        <div className="mx-auto max-w-3xl text-center">
+          <h1 className="font-display text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl lg:text-5xl">
             Jejak &amp; Riwayat PKL/Magang{' '}
             <span className="relative inline-block text-mint-deep">
               <span className="relative z-10">BKD DIY</span>
