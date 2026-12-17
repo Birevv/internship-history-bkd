@@ -201,11 +201,12 @@ function App() {
       setDivisiList((prev) =>
         prev.map((item) => (item.id === id ? updated : item)),
       )
-      if (previousNama && previousNama !== updated.nama) {
+      if (previousNama !== updated.nama) {
         setRiwayatList((prev) =>
           prev.map((entry) =>
-            entry.divisi === previousNama
-              ? { ...entry, divisi: updated.nama }
+            entry.divisi_id === id ||
+            (previousNama && entry.divisi === previousNama)
+              ? { ...entry, divisi: updated.nama, divisi_id: id }
               : entry,
           ),
         )
@@ -238,11 +239,12 @@ function App() {
       setJenjangList((prev) =>
         prev.map((item) => (item.id === id ? updated : item)),
       )
-      if (previousNama && previousNama !== updated.nama) {
+      if (previousNama !== updated.nama) {
         setRiwayatList((prev) =>
           prev.map((entry) =>
-            entry.jenjang === previousNama
-              ? { ...entry, jenjang: updated.nama }
+            entry.jenjang_id === id ||
+            (previousNama && entry.jenjang === previousNama)
+              ? { ...entry, jenjang: updated.nama, jenjang_id: id }
               : entry,
           ),
         )
@@ -364,6 +366,8 @@ function App() {
                       key={currentUser?.id || 'guest'}
                       currentUser={currentUser}
                       authReady={authReady}
+                      divisiList={divisiList}
+                      jenjangList={jenjangList}
                       divisiOptions={divisiOptions}
                       jenjangOptions={jenjangOptions}
                       onCreated={handleCreated}

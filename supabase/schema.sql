@@ -318,7 +318,31 @@ values
   ('Mahasiswa')
 on conflict (nama) do nothing;
 
--- Trigger sinkronisasi otomatis: saat nama divisi/jenjang diubah, perbarui riwayat_pkl terkait
+-- =============================================================================
+-- 6. Relasi Dinamis riwayat_pkl -> divisi & jenjang (Foreign Key)
+-- =============================================================================
+
+alter table public.riwayat_pkl
+  add column if not exists divisi_id uuid references public.divisi(id) on delete set null,
+  add column if not exists jenjang_id uuid references public.jenjang(id) on delete set null;
+
+create index if not exists idx_riwayat_pkl_divisi_id on public.riwayat_pkl (divisi_id);
+create index if not exists idx_riwayat_pkl_jenjang_id on public.riwayat_pkl (jenjang_id);
+
+-- Hubungkan data riwayat_pkl lama ke ID master divisi & jenjang yang cocok
+update public.riwayat_pkl r
+set divisi_id = d.id
+from public.divisi d
+where r.divisi_id is null
+  and lower(trim(r.divisi)) = lower(trim(d.nama));
+
+update public.riwayat_pkl r
+set jenjang_id = j.id
+from public.jenjang j
+where r.jenjang_id is null
+  and lower(trim(r.jenjang)) = lower(trim(j.nama));
+
+-- Trigger sinkronisasi cadangan: perbarui juga teks divisi/jenjang saat nama master diubah
 create or replace function public.sync_riwayat_divisi_on_rename()
 returns trigger
 language plpgsql
@@ -328,8 +352,10 @@ as $$
 begin
   if new.nama is distinct from old.nama then
     update public.riwayat_pkl
-    set divisi = new.nama
-    where divisi = old.nama;
+    set divisi = new.nama,
+        divisi_id = coalesce(divisi_id, new.id)
+    where divisi_id = new.id
+       or lower(trim(divisi)) = lower(trim(old.nama));
   end if;
   return new;
 end;
@@ -350,8 +376,10 @@ as $$
 begin
   if new.nama is distinct from old.nama then
     update public.riwayat_pkl
-    set jenjang = new.nama
-    where jenjang = old.nama;
+    set jenjang = new.nama,
+        jenjang_id = coalesce(jenjang_id, new.id)
+    where jenjang_id = new.id
+       or lower(trim(jenjang)) = lower(trim(old.nama));
   end if;
   return new;
 end;

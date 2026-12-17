@@ -88,33 +88,85 @@ export function validatePhotoFile(file) {
   return { valid: true, error: '' }
 }
 
+const RIWAYAT_SELECT_WITH_RELATIONS =
+  '*, divisi_ref:divisi(id, nama), jenjang_ref:jenjang(id, nama)'
+
+function normalizeRiwayatRecord(row) {
+  if (!row) return row
+  const { divisi_ref: divisiRef, jenjang_ref: jenjangRef, ...rest } = row
+  return {
+    ...rest,
+    divisi: divisiRef?.nama || rest.divisi,
+    jenjang: jenjangRef?.nama || rest.jenjang,
+  }
+}
+
+function isMissingRelationError(error) {
+  if (!error) return false
+  const message = `${error.message || ''} ${error.details || ''}`.toLowerCase()
+  return (
+    error.code === 'PGRST200' ||
+    error.code === 'PGRST204' ||
+    message.includes('relationship') ||
+    message.includes('divisi_id') ||
+    message.includes('jenjang_id')
+  )
+}
+
 export async function fetchRiwayatPkl() {
   const client = assertSupabaseClient()
   const { data, error } = await client
     .from(RIWAYAT_TABLE)
-    .select('*')
+    .select(RIWAYAT_SELECT_WITH_RELATIONS)
     .order('created_at', { ascending: false })
 
   if (error) {
+    if (isMissingRelationError(error)) {
+      const fallback = await client
+        .from(RIWAYAT_TABLE)
+        .select('*')
+        .order('created_at', { ascending: false })
+
+      if (fallback.error) {
+        throw new Error(
+          `Gagal memuat data riwayat PKL: ${fallback.error.message}`,
+        )
+      }
+      return fallback.data ?? []
+    }
     throw new Error(`Gagal memuat data riwayat PKL: ${error.message}`)
   }
 
-  return data ?? []
+  return (data ?? []).map(normalizeRiwayatRecord)
 }
 
 export async function fetchRiwayatPklById(id) {
   const client = assertSupabaseClient()
   const { data, error } = await client
     .from(RIWAYAT_TABLE)
-    .select('*')
+    .select(RIWAYAT_SELECT_WITH_RELATIONS)
     .eq('id', id)
     .maybeSingle()
 
   if (error) {
+    if (isMissingRelationError(error)) {
+      const fallback = await client
+        .from(RIWAYAT_TABLE)
+        .select('*')
+        .eq('id', id)
+        .maybeSingle()
+
+      if (fallback.error) {
+        throw new Error(
+          `Gagal memuat detail riwayat PKL: ${fallback.error.message}`,
+        )
+      }
+      return fallback.data
+    }
     throw new Error(`Gagal memuat detail riwayat PKL: ${error.message}`)
   }
 
-  return data
+  return normalizeRiwayatRecord(data)
 }
 
 export async function uploadFotoPenarikan(file) {
@@ -152,14 +204,29 @@ export async function createRiwayatPkl(payload) {
   const { data, error } = await client
     .from(RIWAYAT_TABLE)
     .insert([payload])
-    .select()
+    .select(RIWAYAT_SELECT_WITH_RELATIONS)
     .single()
 
   if (error) {
+    if (isMissingRelationError(error)) {
+      const { divisi_id: _d, jenjang_id: _j, ...legacyPayload } = payload
+      const fallback = await client
+        .from(RIWAYAT_TABLE)
+        .insert([legacyPayload])
+        .select('*')
+        .single()
+
+      if (fallback.error) {
+        throw new Error(
+          `Gagal menyimpan riwayat PKL: ${fallback.error.message}`,
+        )
+      }
+      return fallback.data
+    }
     throw new Error(`Gagal menyimpan riwayat PKL: ${error.message}`)
   }
 
-  return data
+  return normalizeRiwayatRecord(data)
 }
 
 function extractStoragePathFromUrl(fotoUrl) {

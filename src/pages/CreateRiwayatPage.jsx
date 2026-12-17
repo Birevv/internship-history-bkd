@@ -44,6 +44,8 @@ const INITIAL_FORM = {
 export default function CreateRiwayatPage({
   currentUser,
   authReady = true,
+  divisiList = [],
+  jenjangList = [],
   divisiOptions = DIVISI_OPTIONS,
   jenjangOptions = JENJANG_OPTIONS,
   onCreated,
@@ -223,11 +225,20 @@ export default function CreateRiwayatPage({
         fotoUrl = await uploadFotoPenarikan(photoFile)
       }
 
+      const matchedDivisi = divisiList.find(
+        (item) => !item.isFallback && item.nama === form.divisi,
+      )
+      const matchedJenjang = jenjangList.find(
+        (item) => !item.isFallback && item.nama === form.jenjang,
+      )
+
       const payload = {
         nama: form.nama.trim(),
         instansi: form.instansi.trim(),
         jenjang: form.jenjang,
+        jenjang_id: matchedJenjang?.id ?? null,
         divisi: form.divisi,
+        divisi_id: matchedDivisi?.id ?? null,
         tgl_mulai: form.tglMulai,
         tgl_selesai: form.tglSelesai,
         periode_label: formatPeriodeLabel(form.tglMulai, form.tglSelesai),
