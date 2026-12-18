@@ -107,7 +107,7 @@ export default function AdminLoginPage({ adminUser, onLoginSuccess }) {
                 disabled={submitting}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@bkd.jogjaprov.go.id"
+                placeholder="username@gmail.com"
                 className="mt-1.5 min-h-11 w-full rounded-xl border border-mint-light/90 bg-white px-3.5 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:border-mint-dark focus:ring-2 focus:ring-mint-light/60 focus:outline-none disabled:bg-slate-50"
               />
             </div>
